@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import User
+from .models import Address, User
 
 
 @admin.register(User)
@@ -39,3 +39,11 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+
+@admin.register(Address)
+class AddressAdmin(admin.ModelAdmin):
+    list_display = ["full_name", "user", "city", "county", "postal_code", "is_default"]
+    list_filter = ["is_default", "county"]
+    search_fields = ["full_name", "user__email", "city", "street"]
+    list_select_related = ["user"]
