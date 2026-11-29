@@ -35,7 +35,19 @@ def make_order(db, customer):
     from apps.orders.models import Order
 
     def factory(**overrides):
-        standard = DeliveryMethod.objects.get(code="standard")
+        # get_or_create: transactional tests (real concurrency) flush the database
+        # afterwards, which also removes the rows created by the data migration.
+        standard, _ = DeliveryMethod.objects.get_or_create(
+            code="standard",
+            defaults={
+                "name": "Standard delivery",
+                "cost": Decimal("25.00"),
+                "estimated_days_min": 3,
+                "estimated_days_max": 5,
+                "free_shipping_threshold": Decimal("750.00"),
+                "sort_order": 1,
+            },
+        )
         data = {
             "user": customer,
             "customer_email": customer.email,
