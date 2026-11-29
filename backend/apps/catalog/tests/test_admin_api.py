@@ -106,11 +106,13 @@ def test_admin_can_open_inactive_product(admin):
     assert response.json()["is_active"] is False
 
 
-def test_admin_api_is_read_only_for_now(admin):
-    client = client_for(admin)
+def test_customer_cannot_write_through_the_admin_api(customer):
+    client = client_for(customer)
 
-    assert client.post("/api/admin/products/", {}, format="json").status_code == 405
-    assert client.delete("/api/admin/products/after-hours-eau-de-parfum/").status_code == 405
+    assert client.post("/api/admin/products/", {}, format="json").status_code == 403
+    assert client.patch("/api/admin/products/after-hours-eau-de-parfum/", {"price": "1.00"}, format="json").status_code == 403
+    assert client.delete("/api/admin/products/after-hours-eau-de-parfum/").status_code == 403
+    assert Product.objects.filter(slug="after-hours-eau-de-parfum").exists()
 
 
 # --- Django admin site ---------------------------------------------------
