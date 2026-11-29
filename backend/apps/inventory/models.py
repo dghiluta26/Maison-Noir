@@ -8,7 +8,8 @@ buy the last unit at the same time:
 
 - active:   held while the order's Stripe session can still be paid;
 - consumed: payment confirmed; physical stock was decreased exactly once;
-- released: session expired or the unpaid order was cancelled; nothing was decreased.
+- released: session expired or the unpaid order was cancelled; nothing was decreased;
+- restored: a consumed reservation whose stock was put back after a refund (exactly once).
 
 Adding to the cart reserves nothing. The reservation service (locking, consume,
 release) is task 2.1 (Denis).
@@ -24,6 +25,7 @@ class StockReservation(models.Model):
         ACTIVE = "active", "Active"
         CONSUMED = "consumed", "Consumed"
         RELEASED = "released", "Released"
+        RESTORED = "restored", "Restored"  # consumed, then returned to stock after a refund
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="reservations")
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="reservations")
