@@ -192,7 +192,9 @@ def quote(items):
     `unavailable_product_ids`; quantities above the stock are kept but flagged.
     """
     wanted = normalise_items(items)
-    products = [p for p in _products(wanted) if p.is_active]
+    position = {product_id: index for index, product_id in enumerate(wanted)}
+    # Same order as the guest cart in the browser.
+    products = sorted((p for p in _products(wanted) if p.is_active), key=lambda p: position[p.pk])
     available = available_quantities([p.pk for p in products])
     lines = [CartLine(product=p, quantity=wanted[p.pk], available=available.get(p.pk, 0)) for p in products]
     found = {p.pk for p in products}

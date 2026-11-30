@@ -102,6 +102,15 @@ def test_quote_leaves_out_unknown_and_inactive_products(catalogue):
     assert body["unavailable_product_ids"] == sorted([hidden.pk, 999999])
 
 
+def test_quote_keeps_the_order_of_the_guest_cart(catalogue):
+    perfume = product("MN-AH-P", stock=5)
+    candle = product("MN-AH-C", stock=5)
+
+    body = client_for().post(QUOTE, {"items": [item(candle, 1), item(perfume, 1)]}, format="json").json()
+
+    assert [line["product"]["id"] for line in body["items"]] == [candle.pk, perfume.pk]
+
+
 def test_quote_adds_up_repeated_products(catalogue):
     perfume = product("MN-AH-P", stock=5)
 
