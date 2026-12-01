@@ -14,6 +14,9 @@ from apps.catalog.models import Product
 
 class Cart(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cart")
+    # Id of the last guest cart merged at login (sent by the browser). A retried
+    # merge with the same id is recognised and not added a second time.
+    last_merge_id = models.UUIDField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

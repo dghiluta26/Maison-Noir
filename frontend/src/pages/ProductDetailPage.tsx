@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { AddToBag } from '../components/cart/AddToBag'
 import { ProductImageFrame } from '../components/catalog/ProductImageFrame'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -131,6 +132,8 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
 
           <StockStatus quantity={product.stock_quantity} />
 
+          <AddToBag product={product} />
+
           {product.description && (
             <div className="mt-8 border-t border-line pt-8">
               <h2 className="sr-only">Description</h2>
@@ -150,14 +153,6 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
               </p>
             </div>
           )}
-
-          {/* The shopping bag is implemented after P2; the button is shown disabled until then. */}
-          <div className="mt-10">
-            <button type="button" className="btn-primary w-full sm:w-auto" disabled>
-              Add to bag
-            </button>
-            <p className="mt-3 text-xs text-espresso-soft">Online ordering opens soon.</p>
-          </div>
 
           <ProductFacts product={product} />
         </section>
