@@ -59,27 +59,18 @@ function BagLink() {
   const label = itemCount === 1 ? 'Shopping bag, 1 item' : `Shopping bag, ${itemCount} items`
 
   return (
-    <NavLink
-      to="/cart"
-      aria-label={label}
-      className={({ isActive }) =>
-        `relative inline-flex h-10 w-10 items-center justify-center transition-colors ${
-          isActive ? 'text-ivory' : 'text-taupe hover:text-champagne'
-        }`
-      }
-    >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.4">
+    // Same style, height and underline as the other header links; the count sits inline.
+    <NavLink to="/cart" aria-label={label} className={(state) => `${navLinkClass(state)} inline-flex items-center gap-1.5`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
         <path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8Z" strokeLinejoin="round" />
         <path d="M9 10V6.5a3 3 0 0 1 6 0V10" strokeLinecap="round" />
       </svg>
-      {itemCount > 0 && (
-        <span
-          aria-hidden="true"
-          className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-champagne px-1 text-[0.6rem] leading-none font-semibold text-espresso"
-        >
-          {itemCount > 99 ? '99+' : itemCount}
-        </span>
-      )}
+      <span aria-hidden="true" className="hidden sm:inline">
+        Bag
+      </span>
+      <span aria-hidden="true" className="text-champagne">
+        {itemCount > 99 ? '99+' : itemCount}
+      </span>
     </NavLink>
   )
 }

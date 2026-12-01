@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { Layout } from './components/layout/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { CartPage } from './pages/CartPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { CataloguePage } from './pages/CataloguePage'
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
       { index: true, Component: HomePage },
       { path: 'products', Component: CataloguePage },
       { path: 'products/:slug', Component: ProductDetailPage },
+      { path: 'cart', Component: CartPage },
       { path: 'login', Component: LoginPage },
       { path: 'register', Component: RegisterPage },
       {
