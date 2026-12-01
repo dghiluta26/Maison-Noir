@@ -7,6 +7,9 @@ P3_Implementation_Execution_Plan_*.md
 /ER_diagram_Maison Noir.png
 /DBModels/
 
+# Local documentation (not shared in the repository)
+/docs/
+
 # Environment and secrets
 .env
 .env.*
