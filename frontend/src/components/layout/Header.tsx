@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
+import { useCart } from '../../hooks/useCart'
 import { useScrolledPast } from '../../hooks/useScrolledPast'
 
 /** On the homepage the header appears after scrolling this many pixels. */
@@ -45,9 +46,41 @@ export function Header() {
             Shop
           </NavLink>
           <AccountNav />
+          <BagLink />
         </nav>
       </div>
     </header>
+  )
+}
+
+/** Shopping bag icon with the number of units in the bag. */
+function BagLink() {
+  const { itemCount } = useCart()
+  const label = itemCount === 1 ? 'Shopping bag, 1 item' : `Shopping bag, ${itemCount} items`
+
+  return (
+    <NavLink
+      to="/cart"
+      aria-label={label}
+      className={({ isActive }) =>
+        `relative inline-flex h-10 w-10 items-center justify-center transition-colors ${
+          isActive ? 'text-ivory' : 'text-taupe hover:text-champagne'
+        }`
+      }
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.4">
+        <path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8Z" strokeLinejoin="round" />
+        <path d="M9 10V6.5a3 3 0 0 1 6 0V10" strokeLinecap="round" />
+      </svg>
+      {itemCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-champagne px-1 text-[0.6rem] leading-none font-semibold text-espresso"
+        >
+          {itemCount > 99 ? '99+' : itemCount}
+        </span>
+      )}
+    </NavLink>
   )
 }
 
