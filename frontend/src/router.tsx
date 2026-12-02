@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { Layout } from './components/layout/Layout'
 import { AccountPage } from './pages/AccountPage'
@@ -26,7 +26,10 @@ export const router = createBrowserRouter([
       {
         // Pages that need a logged-in user.
         Component: RequireAuth,
-        children: [{ path: 'account', Component: AccountPage }],
+        children: [
+          { path: 'account', Component: AccountPage },
+          { path: 'account/addresses', element: <Navigate to="/account?tab=addresses" replace /> },
+        ],
       },
       { path: '*', Component: NotFoundPage },
     ],

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { OrderHistory, OrderStatusBadge } from '../components/account/OrderHistory'
+import { SavedAddresses } from '../components/account/SavedAddresses'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -13,6 +14,7 @@ import type { User } from '../types/auth'
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
+  { id: 'addresses', label: 'Saved addresses' },
   { id: 'favourites', label: 'Favourites' },
   { id: 'orders', label: 'Order history' },
 ] as const
@@ -22,6 +24,7 @@ type TabId = (typeof TABS)[number]['id']
 /**
  * The customer's account (protected by <RequireAuth>).
  * Profile: live data from GET /api/auth/me/.
+ * Saved addresses: live data (see addressService).
  * Favourites and order history: PREVIEW with mock data (see accountService).
  * The open section is kept in the URL (?tab=orders) so links and Back work.
  */
@@ -110,7 +113,8 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
 
         <div className="mt-10">
           {tab === 'profile' && <ProfilePanel user={user} activity={activity.status === 'success' ? activity.data : null} />}
-          {tab !== 'profile' && (
+          {tab === 'addresses' && <SavedAddresses userId={user.id} />}
+          {(tab === 'favourites' || tab === 'orders') && (
             <>
               <PreviewNote />
               {activity.status === 'loading' && (tab === 'favourites' ? <ProductGridSkeleton count={4} /> : <OrdersSkeleton />)}
