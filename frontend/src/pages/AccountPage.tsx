@@ -6,11 +6,13 @@ import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductG
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { useAuth } from '../hooks/useAuth'
-import { getAccountActivity } from '../services/accountService'
+import { getFavourites } from '../services/accountService'
 import { getMe } from '../services/authService'
 import { isUnauthorized } from '../services/errors'
-import type { AccountActivity } from '../types/account'
+import { getOrders } from '../services/orderService'
 import type { User } from '../types/auth'
+import type { ProductSummary } from '../types/catalog'
+import type { Order } from '../types/checkout'
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
@@ -24,8 +26,8 @@ type TabId = (typeof TABS)[number]['id']
 /**
  * The customer's account (protected by <RequireAuth>).
  * Profile: live data from GET /api/auth/me/.
- * Saved addresses: live data (see addressService).
- * Favourites and order history: PREVIEW with mock data (see accountService).
+ * Saved addresses and order history: live data (see addressService, orderService).
+ * Favourites: PREVIEW with mock data (see accountService).
  * The open section is kept in the URL (?tab=orders) so links and Back work.
  */
 export function AccountPage() {
@@ -76,11 +78,12 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
   const requested = searchParams.get('tab')
   const tab: TabId = TABS.some((t) => t.id === requested) ? (requested as TabId) : 'profile'
 
-  const activity = useAsync(() => getAccountActivity(), [user.id])
-  const counts: Partial<Record<TabId, number>> =
-    activity.status === 'success'
-      ? { favourites: activity.data.favourites.length, orders: activity.data.orders.length }
-      : {}
+  const favourites = useAsync(() => getFavourites(), [user.id])
+  const orders = useAsync(() => getOrders(), [user.id])
+  const counts: Partial<Record<TabId, number>> = {
+    favourites: favourites.status === 'success' ? favourites.data.length : undefined,
+    orders: orders.status === 'success' ? orders.data.length : undefined,
+  }
 
   return (
     <div>
@@ -112,27 +115,27 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
         </nav>
 
         <div className="mt-10">
-          {tab === 'profile' && <ProfilePanel user={user} activity={activity.status === 'success' ? activity.data : null} />}
+          {tab === 'profile' && (
+            <ProfilePanel
+              user={user}
+              favourites={favourites.status === 'success' ? favourites.data : null}
+              orders={orders.status === 'success' ? orders.data : null}
+            />
+          )}
           {tab === 'addresses' && <SavedAddresses userId={user.id} />}
-          {(tab === 'favourites' || tab === 'orders') && (
+          {tab === 'favourites' && (
             <>
               <PreviewNote />
-              {activity.status === 'loading' && (tab === 'favourites' ? <ProductGridSkeleton count={4} /> : <OrdersSkeleton />)}
-              {activity.status === 'error' && (
-                <StatusMessage
-                  role="alert"
-                  title="We couldn't load this section"
-                  action={
-                    <button type="button" className="btn-outline" onClick={activity.retry}>
-                      Try again
-                    </button>
-                  }
-                >
-                  Please check your connection and try again.
-                </StatusMessage>
-              )}
-              {activity.status === 'success' && tab === 'favourites' && <FavouritesPanel activity={activity.data} />}
-              {activity.status === 'success' && tab === 'orders' && <OrderHistory orders={activity.data.orders} />}
+              {favourites.status === 'loading' && <ProductGridSkeleton count={4} />}
+              {favourites.status === 'error' && <SectionError onRetry={favourites.retry} />}
+              {favourites.status === 'success' && <FavouritesPanel favourites={favourites.data} />}
+            </>
+          )}
+          {tab === 'orders' && (
+            <>
+              {orders.status === 'loading' && <OrdersSkeleton />}
+              {orders.status === 'error' && <SectionError onRetry={orders.retry} />}
+              {orders.status === 'success' && <OrderHistory orders={orders.data} />}
             </>
           )}
         </div>
@@ -178,14 +181,15 @@ function AccountHeader({ user, onSignOut }: { user: User; onSignOut: () => void 
   )
 }
 
-function ProfilePanel({ user, activity }: { user: User; activity: AccountActivity | null }) {
+function ProfilePanel(props: { user: User; favourites: ProductSummary[] | null; orders: Order[] | null }) {
+  const { user, favourites, orders } = props
   const details = [
     { label: 'First name', value: user.first_name },
     { label: 'Last name', value: user.last_name },
     { label: 'Email', value: user.email },
     { label: 'Phone', value: user.phone_number || 'Not provided' },
   ]
-  const lastOrder = activity?.orders[0]
+  const lastOrder = orders?.[0]
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -208,7 +212,7 @@ function ProfilePanel({ user, activity }: { user: User; activity: AccountActivit
           title="Order history"
           to="/account?tab=orders"
           linkLabel="View orders"
-          value={activity ? `${activity.orders.length} orders` : '…'}
+          value={orders ? `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}` : '…'}
         >
           {lastOrder && (
             <span className="flex items-center gap-2">
@@ -220,7 +224,7 @@ function ProfilePanel({ user, activity }: { user: User; activity: AccountActivit
           title="Favourites"
           to="/account?tab=favourites"
           linkLabel="View favourites"
-          value={activity ? `${activity.favourites.length} saved` : '…'}
+          value={favourites ? `${favourites.length} saved` : '…'}
         >
           Pieces you would like to return to.
         </SummaryCard>
@@ -242,8 +246,8 @@ function SummaryCard(props: { title: string; value: string; to: string; linkLabe
   )
 }
 
-function FavouritesPanel({ activity }: { activity: AccountActivity }) {
-  if (activity.favourites.length === 0) {
+function FavouritesPanel({ favourites }: { favourites: ProductSummary[] }) {
+  if (favourites.length === 0) {
     return (
       <div className="border border-line bg-ivory px-6 py-12 text-center">
         <p className="font-serif text-2xl">No favourites yet</p>
@@ -254,15 +258,31 @@ function FavouritesPanel({ activity }: { activity: AccountActivity }) {
       </div>
     )
   }
-  return <ProductGrid products={activity.favourites} />
+  return <ProductGrid products={favourites} />
 }
 
-/** Honest label for the demo: these sections use sample data for now. */
+function SectionError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <StatusMessage
+      role="alert"
+      title="We couldn't load this section"
+      action={
+        <button type="button" className="btn-outline" onClick={onRetry}>
+          Try again
+        </button>
+      }
+    >
+      Please check your connection and try again.
+    </StatusMessage>
+  )
+}
+
+/** Honest label for the demo: favourites use sample data for now. */
 function PreviewNote() {
   return (
     <p className="mb-8 border-l-2 border-champagne bg-ivory px-4 py-3 text-xs text-espresso-soft">
       <span className="font-semibold tracking-[0.18em] text-espresso uppercase">Preview</span> — this section shows
-      sample data. Saving favourites and placing orders will be connected in a later release.
+      sample data. Saving favourites will be connected in a later release.
     </p>
   )
 }

@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from apps.cart.serializers import cart_data
 from apps.cart.services import PricedCart
+from apps.catalog.serializers import ProductSummarySerializer
 from apps.delivery.serializers import DeliveryMethodSerializer
 
 from .models import Order, OrderItem
@@ -24,9 +25,21 @@ class OrderInputSerializer(QuoteInputSerializer):
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    """Name, SKU and prices are the snapshots; only the link and image come from the current product."""
+
+    product_slug = serializers.SerializerMethodField()
+    primary_image = serializers.SerializerMethodField()
+
     class Meta:
         model = OrderItem
-        fields = ["id", "product_name", "sku", "unit_price", "quantity", "line_total"]
+        fields = ["id", "product_name", "sku", "unit_price", "quantity", "line_total", "product_slug", "primary_image"]
+
+    def get_product_slug(self, item):
+        """Null when the product is no longer sold (its page does not exist)."""
+        return item.product.slug if item.product.is_active else None
+
+    def get_primary_image(self, item):
+        return ProductSummarySerializer(item.product, context=self.context).data["primary_image"]
 
 
 class OrderSerializer(serializers.ModelSerializer):

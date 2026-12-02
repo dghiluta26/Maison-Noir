@@ -3,6 +3,7 @@
  * values are decimal strings in RON, always calculated by the server.
  */
 import type { CartLine } from './cart'
+import type { ProductSummary } from './catalog'
 
 export interface DeliveryMethod {
   id: number
@@ -44,11 +45,17 @@ export interface OrderItem {
   unit_price: string
   quantity: number
   line_total: string
+  /** Null when the product is no longer sold. */
+  product_slug: string | null
+  primary_image: ProductSummary['primary_image']
 }
+
+/** New -> Paid -> Shipped -> Delivered, or Cancelled. */
+export type OrderStatus = 'new' | 'paid' | 'shipped' | 'delivered' | 'cancelled'
 
 export interface Order extends OrderTotals {
   number: string
-  status: 'new' | 'paid' | 'shipped' | 'delivered' | 'cancelled'
+  status: OrderStatus
   payment_status: 'unpaid' | 'paid' | 'refund_pending' | 'refunded'
   customer_email: string
   delivery_method_name: string

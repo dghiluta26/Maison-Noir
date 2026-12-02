@@ -270,8 +270,8 @@ function OrderCreated({ order }: { order: Order }) {
     <StatusMessage
       title="Your order was created"
       action={
-        <Link to="/products" className="btn-primary">
-          Continue shopping
+        <Link to="/account?tab=orders" className="btn-primary">
+          View my orders
         </Link>
       }
     >

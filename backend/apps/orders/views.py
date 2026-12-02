@@ -3,10 +3,11 @@ Order API (spec A5).
 
 POST /api/orders/quote/   totals of the customer's cart with a delivery method
 POST /api/orders/         creates a New / Unpaid order from the customer's cart
+GET  /api/orders/         the customer's own orders, newest first
 
 Logged-in customers only, always on their own cart and addresses. Creating an
 order answers 201, or 200 with the same order when the request is repeated.
-Order history and details (GET) are task 3.1.
+The order details route is task 3.1.
 """
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -14,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import checkout
+from .models import Order
 from .serializers import OrderInputSerializer, OrderSerializer, QuoteInputSerializer, quote_data
 
 
@@ -45,6 +47,12 @@ class OrderQuoteView(APIView):
 class OrderListView(APIView):
     permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        orders = Order.objects.filter(user=request.user).prefetch_related(
+            "items__product__category", "items__product__collection", "items__product__images"
+        )
+        return Response(OrderSerializer(orders, many=True, context={"request": request}).data)
+
     def post(self, request):
         serializer = OrderInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -53,6 +61,6 @@ class OrderListView(APIView):
         except checkout.CheckoutError as error:
             return _error_response(error)
         return Response(
-            OrderSerializer(order).data,
+            OrderSerializer(order, context={"request": request}).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
