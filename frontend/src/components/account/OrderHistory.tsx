@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { Order, OrderStatus } from '../../types/account'
+import type { Order, OrderStatus } from '../../types/checkout'
 import { formatPrice } from '../../utils/format'
 import { ProductImageFrame } from '../catalog/ProductImageFrame'
 
@@ -59,9 +59,10 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean 
         </div>
         <div className="hidden sm:block">
           <p className="eyebrow">Placed</p>
-          <p className="mt-1 text-sm">{orderDate.format(new Date(order.placed_at))}</p>
+          <p className="mt-1 text-sm">{orderDate.format(new Date(order.created_at))}</p>
         </div>
         <OrderStatusBadge status={order.status} />
+        {order.status === 'new' && <span className="text-xs text-espresso-soft">Awaiting payment</span>}
         <p className="w-24 text-right text-sm font-semibold">{formatPrice(order.total)}</p>
         <span aria-hidden="true" className="text-champagne transition-transform duration-200 group-open:rotate-180">
           ⌄
@@ -69,21 +70,25 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean 
       </summary>
 
       <div className="border-t border-line px-5 py-5 sm:px-6">
-        <p className="text-xs text-espresso-soft sm:hidden">Placed {orderDate.format(new Date(order.placed_at))}</p>
+        <p className="text-xs text-espresso-soft sm:hidden">Placed {orderDate.format(new Date(order.created_at))}</p>
 
         <ul className="divide-y divide-line">
           {order.items.map((item) => (
-            <li key={item.product.sku} className="flex items-center gap-4 py-4 first:pt-0">
-              <Link to={`/products/${item.product.slug}`} className="w-16 shrink-0 sm:w-20">
-                <ProductImageFrame image={item.product.primary_image} productName={item.product.name} />
-              </Link>
+            <li key={item.id} className="flex items-center gap-4 py-4 first:pt-0">
+              <div className="w-16 shrink-0 sm:w-20">
+                <ProductImageFrame image={item.primary_image} productName={item.product_name} />
+              </div>
               <div className="min-w-0 flex-1">
-                <Link
-                  to={`/products/${item.product.slug}`}
-                  className="font-serif text-lg leading-snug hover:text-burgundy"
-                >
-                  {item.product.name}
-                </Link>
+                {item.product_slug ? (
+                  <Link
+                    to={`/products/${item.product_slug}`}
+                    className="font-serif text-lg leading-snug hover:text-burgundy"
+                  >
+                    {item.product_name}
+                  </Link>
+                ) : (
+                  <p className="font-serif text-lg leading-snug">{item.product_name}</p>
+                )}
                 <p className="mt-1 text-xs text-espresso-soft">
                   {item.quantity} × {formatPrice(item.unit_price)}
                 </p>
@@ -101,14 +106,34 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean 
             <dd>{formatPrice(order.subtotal)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-espresso-soft">{order.delivery_method}</dt>
-            <dd>{formatPrice(order.delivery_cost)}</dd>
+            <dt className="text-espresso-soft">{order.delivery_method_name}</dt>
+            <dd>{Number(order.delivery_cost) === 0 ? 'Free' : formatPrice(order.delivery_cost)}</dd>
           </div>
+          {Number(order.discount_total) > 0 && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-espresso-soft">Discount</dt>
+              <dd>−{formatPrice(order.discount_total)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4 border-t border-line pt-3 font-semibold">
             <dt>Total</dt>
             <dd>{formatPrice(order.total)}</dd>
           </div>
         </dl>
+
+        <div className="mt-5 border-t border-line pt-4 text-sm">
+          <p className="eyebrow">Delivery address</p>
+          <address className="mt-2 leading-relaxed break-words text-espresso-soft not-italic">
+            <p>{order.shipping_full_name}, {order.shipping_phone}</p>
+            <p>
+              {order.shipping_street}
+              {order.shipping_street_line2 && `, ${order.shipping_street_line2}`}
+            </p>
+            <p>
+              {order.shipping_postal_code} {order.shipping_city}, {order.shipping_county}
+            </p>
+          </address>
+        </div>
       </div>
     </details>
   )

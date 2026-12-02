@@ -1,0 +1,87 @@
+"""
+Order API serializers. Requests carry only the ids of the chosen address and
+delivery method; every amount in a response is calculated by apps.orders.checkout.
+"""
+from rest_framework import serializers
+
+from apps.cart.serializers import cart_data
+from apps.cart.services import PricedCart
+from apps.catalog.serializers import ProductSummarySerializer
+from apps.delivery.serializers import DeliveryMethodSerializer
+
+from .models import Order, OrderItem
+
+
+class QuoteInputSerializer(serializers.Serializer):
+    """Body of POST /orders/quote/."""
+
+    delivery_method_id = serializers.IntegerField(min_value=1)
+
+
+class OrderInputSerializer(QuoteInputSerializer):
+    """Body of POST /orders/."""
+
+    address_id = serializers.IntegerField(min_value=1)
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    """Name, SKU and prices are the snapshots; only the link and image come from the current product."""
+
+    product_slug = serializers.SerializerMethodField()
+    primary_image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderItem
+        fields = ["id", "product_name", "sku", "unit_price", "quantity", "line_total", "product_slug", "primary_image"]
+
+    def get_product_slug(self, item):
+        """Null when the product is no longer sold (its page does not exist)."""
+        return item.product.slug if item.product.is_active else None
+
+    def get_primary_image(self, item):
+        return ProductSummarySerializer(item.product, context=self.context).data["primary_image"]
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    items = OrderItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Order
+        fields = [
+            "number",
+            "status",
+            "payment_status",
+            "customer_email",
+            "delivery_method_name",
+            "shipping_full_name",
+            "shipping_phone",
+            "shipping_street",
+            "shipping_street_line2",
+            "shipping_city",
+            "shipping_county",
+            "shipping_postal_code",
+            "shipping_country",
+            "items",
+            "subtotal",
+            "discount_total",
+            "delivery_cost",
+            "total",
+            "currency",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+def quote_data(quote, request):
+    """JSON body for a CheckoutQuote; `items` has the same shape as in the cart API."""
+    cart = cart_data(PricedCart(lines=quote.lines), request)
+    return {
+        "items": cart["items"],
+        "item_count": cart["item_count"],
+        "delivery_method": DeliveryMethodSerializer(quote.delivery_method).data,
+        "subtotal": f"{quote.subtotal:.2f}",
+        "discount_total": f"{quote.discount_total:.2f}",
+        "delivery_cost": f"{quote.delivery_cost:.2f}",
+        "total": f"{quote.total:.2f}",
+        "currency": "RON",
+    }
