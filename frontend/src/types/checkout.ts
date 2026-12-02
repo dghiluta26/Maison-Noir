@@ -1,0 +1,65 @@
+/**
+ * Checkout types. They mirror the delivery methods and orders APIs. Money
+ * values are decimal strings in RON, always calculated by the server.
+ */
+import type { CartLine } from './cart'
+
+export interface DeliveryMethod {
+  id: number
+  code: string
+  name: string
+  cost: string
+  /** Business days. */
+  estimated_days_min: number
+  estimated_days_max: number
+  /** Free from this merchandise total; null = never free. */
+  free_shipping_threshold: string | null
+}
+
+interface OrderTotals {
+  subtotal: string
+  discount_total: string
+  delivery_cost: string
+  total: string
+  currency: 'RON'
+}
+
+/** Totals of the customer's cart with a delivery method (POST /orders/quote/). */
+export interface CheckoutQuote extends OrderTotals {
+  items: CartLine[]
+  item_count: number
+  delivery_method: DeliveryMethod
+}
+
+export interface OrderPayload {
+  address_id: number
+  delivery_method_id: number
+}
+
+/** Copies taken when the order was created. */
+export interface OrderItem {
+  id: number
+  product_name: string
+  sku: string
+  unit_price: string
+  quantity: number
+  line_total: string
+}
+
+export interface Order extends OrderTotals {
+  number: string
+  status: 'new' | 'paid' | 'shipped' | 'delivered' | 'cancelled'
+  payment_status: 'unpaid' | 'paid' | 'refund_pending' | 'refunded'
+  customer_email: string
+  delivery_method_name: string
+  shipping_full_name: string
+  shipping_phone: string
+  shipping_street: string
+  shipping_street_line2: string
+  shipping_city: string
+  shipping_county: string
+  shipping_postal_code: string
+  shipping_country: string
+  items: OrderItem[]
+  created_at: string
+}
