@@ -203,13 +203,18 @@ function CartSummary({ cart }: { cart: Cart }) {
         </div>
       </dl>
 
-      {/* Checkout (address, delivery and payment) is connected in the next task (2.3). */}
-      <button type="button" className="btn-primary mt-8 w-full" disabled>
-        Proceed to checkout
-      </button>
+      {cart.can_checkout ? (
+        <Link to="/checkout" className="btn-primary mt-8 w-full">
+          Proceed to checkout
+        </Link>
+      ) : (
+        <button type="button" className="btn-primary mt-8 w-full" disabled>
+          Proceed to checkout
+        </button>
+      )}
       <p className="mt-3 text-xs text-espresso-soft">
         {cart.can_checkout
-          ? 'Secure checkout opens soon.'
+          ? 'Delivery is calculated in the next step.'
           : 'Please adjust the highlighted products before checking out.'}
       </p>
     </aside>
