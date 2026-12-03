@@ -136,7 +136,18 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
             <>
               {orders.status === 'loading' && <OrdersSkeleton />}
               {orders.status === 'error' && <SectionError onRetry={orders.retry} />}
-              {orders.status === 'success' && <OrderHistory orders={orders.data} />}
+              {orders.status === 'success' && (
+                <>
+                  <OrderHistory orders={orders.data} />
+                  {orders.data.length > 0 && (
+                    <p className="mt-6">
+                      <Link to="/account/orders" className="text-xs font-semibold tracking-[0.18em] text-burgundy uppercase hover:underline">
+                        Open the orders page
+                      </Link>
+                    </p>
+                  )}
+                </>
+              )}
             </>
           )}
         </div>

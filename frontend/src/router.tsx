@@ -11,6 +11,7 @@ import { CataloguePage } from './pages/CataloguePage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
+import { OrdersPage } from './pages/OrdersPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
           { path: 'checkout/payment/:number', Component: PaymentPage },
           { path: 'checkout/confirmation/:number', Component: ConfirmationPage },
           { path: 'account', Component: AccountPage },
+          { path: 'account/orders', Component: OrdersPage },
           { path: 'account/orders/:number', Component: OrderDetailPage },
           { path: 'account/addresses', element: <Navigate to="/account?tab=addresses" replace /> },
         ],

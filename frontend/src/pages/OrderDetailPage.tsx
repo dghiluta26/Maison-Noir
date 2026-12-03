@@ -34,7 +34,7 @@ export function OrderDetailPage() {
             <StatusMessage
               title="Order not found"
               action={
-                <Link to="/account?tab=orders" className="btn-primary">
+                <Link to="/account/orders" className="btn-primary">
                   View my orders
                 </Link>
               }
@@ -79,8 +79,8 @@ function OrderDetail({ loaded }: { loaded: Order }) {
           </li>
           <li aria-hidden="true">/</li>
           <li>
-            <Link to="/account?tab=orders" className="hover:text-burgundy">
-              Order history
+            <Link to="/account/orders" className="hover:text-burgundy">
+              Orders
             </Link>
           </li>
           <li aria-hidden="true">/</li>
