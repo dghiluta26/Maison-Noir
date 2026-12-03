@@ -29,8 +29,19 @@ class ProductImageInline(admin.TabularInline):
 class ProductAdmin(admin.ModelAdmin):
     list_display = ["sku", "name", "category", "collection", "price", "stock_quantity", "is_active"]
     list_filter = ["is_active", "category", "collection"]
-    list_editable = ["price", "stock_quantity", "is_active"]
+    list_editable = ["price", "is_active"]
     search_fields = ["sku", "name", "description"]
     prepopulated_fields = {"slug": ["name"]}
     list_select_related = ["category", "collection"]
     inlines = [ProductImageInline]
+
+    def get_readonly_fields(self, request, obj=None):
+        """Stock changes only in the administration panel, which protects reserved units."""
+        return ["stock_quantity"] if obj else []
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            # Only the edited fields: never write back a stock value a payment changed meanwhile.
+            obj.save(update_fields=[*form.changed_data, "updated_at"])
+        else:
+            super().save_model(request, obj, form, change)
