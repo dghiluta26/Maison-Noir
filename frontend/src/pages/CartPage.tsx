@@ -80,7 +80,7 @@ export function CartPage() {
                 <CartLineRow key={line.product.id} line={line} busy={status === 'loading'} />
               ))}
             </ul>
-            <Link to="/products" className="eyebrow mt-6 inline-block border-b border-espresso pb-1 hover:text-burgundy">
+            <Link to="/products" className="eyebrow mt-6 inline-block border-b border-espresso py-1 hover:text-burgundy">
               Continue shopping
             </Link>
           </section>
@@ -168,7 +168,7 @@ function CartLineRow({ line, busy }: { line: CartLine; busy: boolean }) {
             type="button"
             disabled={pending || busy}
             onClick={() => void run(() => removeItem(line))}
-            className="eyebrow border-b border-transparent pb-0.5 hover:border-burgundy hover:text-burgundy disabled:opacity-50"
+            className="eyebrow border-b border-transparent py-1 hover:border-burgundy hover:text-burgundy disabled:opacity-50"
           >
             Remove<span className="sr-only"> {line.product.name}</span>
           </button>

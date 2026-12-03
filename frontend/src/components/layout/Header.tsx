@@ -89,7 +89,7 @@ function AccountNav() {
 
   if (status === 'loading') {
     // Reserve the space while the session is being restored, to avoid a flicker.
-    return <span aria-hidden="true" className="inline-block w-16" />
+    return <span aria-hidden="true" className="inline-block w-4 sm:w-16" />
   }
 
   if (status === 'authenticated' && user) {
@@ -97,10 +97,7 @@ function AccountNav() {
       <>
         <NavLink to="/account" className={navLinkClass} aria-label={`My account (${user.first_name})`}>
           {/* Small screens: an icon, so the header fits a 360 px screen. */}
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 md:hidden" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
-          </svg>
+          <PersonIcon className="md:hidden" />
           <span className="hidden md:inline lg:hidden">Account</span>
           <span className="hidden lg:inline">{user.first_name}</span>
         </NavLink>
@@ -124,8 +121,23 @@ function AccountNav() {
 
   return (
     // Remember the current page so the visitor returns to it after signing in.
-    <NavLink to="/login" state={{ from: `${location.pathname}${location.search}` }} className={navLinkClass}>
-      Sign in
+    <NavLink
+      to="/login"
+      state={{ from: `${location.pathname}${location.search}` }}
+      aria-label="Sign in"
+      className={navLinkClass}
+    >
+      <PersonIcon className="sm:hidden" />
+      <span className="hidden sm:inline">Sign in</span>
     </NavLink>
+  )
+}
+
+function PersonIcon({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-4 w-4 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
+    </svg>
   )
 }

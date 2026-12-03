@@ -100,12 +100,12 @@ export function CataloguePage() {
         {(search || category || collection) && (
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs">
             {search && (
-              <button type="button" onClick={() => applySearch('')} className="eyebrow text-burgundy hover:underline">
+              <button type="button" onClick={() => applySearch('')} className="eyebrow py-1 text-burgundy hover:underline">
                 Clear search
               </button>
             )}
             {(category || collection) && (
-              <Link to="/products" className="eyebrow text-burgundy hover:underline">
+              <Link to="/products" className="eyebrow py-1 text-burgundy hover:underline">
                 View all products
               </Link>
             )}

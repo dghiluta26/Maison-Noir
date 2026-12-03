@@ -84,7 +84,7 @@ export function HomePage() {
             <p className="eyebrow">Curated for you</p>
             <h2 className="mt-3 text-3xl sm:text-4xl">Signature Selection</h2>
           </div>
-          <Link to="/products" className="eyebrow border-b border-espresso pb-1 hover:text-burgundy">
+          <Link to="/products" className="eyebrow border-b border-espresso py-1 hover:text-burgundy">
             View all
           </Link>
         </div>
