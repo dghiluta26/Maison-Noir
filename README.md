@@ -371,7 +371,7 @@ Status values:
 | B1 | Filtered search: combinable filters by category, price range and availability, sorting by price and date added, filters kept in the URL | 5 | Denis (API), Alexia (interface) | Done: search, category, price range, availability and sorting combined in the shop and kept in the URL |
 | B2 | Recommendations: "Similar products" or "Frequently bought together", computed from data (category, attributes or orders) | 4 | Not assigned | Planned |
 | B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Not assigned | In progress: reviews API, average rating and moderation API done; missing the interface |
-| B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | In progress: dashboard with daily sales, top 5 products and average order for 7, 30 or 90 days; missing the statistics API and a custom interval |
+| B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | In progress: statistics API with any date interval done; the dashboard (7, 30 or 90 days) still has to use it and offer a custom interval |
 | B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Not assigned | Planned |
 | B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Not assigned | Planned |
 | B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Not assigned | In progress: account page design with sample favourites; missing the wishlist API |
