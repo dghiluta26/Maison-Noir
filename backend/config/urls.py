@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/", include("apps.payments.urls")),
     # Admin-only API (role "admin"); customers get 403.
     path("api/admin/", include("apps.catalog.admin_urls")),
+    path("api/admin/", include("apps.orders.admin_urls")),
 ]
 
 if settings.DEBUG:
