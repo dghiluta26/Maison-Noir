@@ -1,4 +1,6 @@
 """Write serializers for the admin catalogue API (task 3.2; contract: docs/api/admin.md)."""
+from pathlib import Path
+
 from django.db.models import Count, Q
 from django.utils.text import slugify
 from PIL import Image
@@ -10,10 +12,14 @@ from .models import Category, Collection, Product, ProductImage
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def validate_image_upload(file):
     """JPEG, PNG or WebP, at most 5 MB, and really an image (checked by Pillow)."""
+    # The name decides the type the file is later served as.
+    if Path(file.name).suffix.lower() not in ALLOWED_IMAGE_EXTENSIONS:
+        raise serializers.ValidationError("The file name must end in .jpg, .jpeg, .png or .webp.")
     if file.size > MAX_IMAGE_BYTES:
         raise serializers.ValidationError("The image must be at most 5 MB.")
     try:
