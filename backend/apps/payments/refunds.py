@@ -61,7 +61,7 @@ def refund_order(order):
     except stripe.InvalidRequestError:
         # Stripe refused the request, so no refund was made.
         logger.exception("Stripe refused the refund of order %s.", order.number)
-        return _save(payment, None, "failed")
+        return save_result(payment, None, "failed")
     except stripe.StripeError as error:
         raise RefundUnavailable() from error
 
@@ -105,7 +105,7 @@ def _send(client, payment):
         return payment.refund_status
     if payment.stripe_refund_id:
         refund = client.v1.refunds.retrieve(payment.stripe_refund_id)
-        return _save(payment, refund.id, refund.status)
+        return save_result(payment, refund.id, refund.status)
 
     intent_id = payment.stripe_payment_intent_id
     earlier = client.v1.refunds.list(params={"payment_intent": intent_id, "limit": 100}).data
@@ -113,18 +113,18 @@ def _send(client, payment):
     for refund in earlier:
         # Sent before, but its answer was lost; or made by hand in the Stripe dashboard.
         if refund not in unsuccessful and refund.amount == int(payment.amount * 100):
-            return _save(payment, refund.id, refund.status)
+            return save_result(payment, refund.id, refund.status)
 
     refund = client.v1.refunds.create(
         params={"payment_intent": intent_id},
         # The same key for parallel calls, and a new one after a refund that failed.
         options={"idempotency_key": f"refund-{payment.pk}-{len(unsuccessful) + 1}"},
     )
-    return _save(payment, refund.id, refund.status)
+    return save_result(payment, refund.id, refund.status)
 
 
 @transaction.atomic
-def _save(payment, refund_id, stripe_status):
+def save_result(payment, refund_id, stripe_status):
     """Saves Stripe's answer and returns the payment's refund status."""
     current = Payment.objects.select_for_update().get(pk=payment.pk)
     if current.refund_status != RefundStatus.PENDING:

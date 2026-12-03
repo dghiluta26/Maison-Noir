@@ -1,8 +1,9 @@
 """
 Stripe webhook events (P2 spec A6, A7; P3 plan 2.5): the only place where an order becomes Paid.
 
-    payment_intent.succeeded        Payment succeeded, order Paid, stock lowered, bag updated
-    payment_intent.payment_failed   Payment failed; the order stays New and the customer can retry
+    payment_intent.succeeded         Payment succeeded, order Paid, stock lowered, bag updated
+    payment_intent.payment_failed    Payment failed; the order stays New and the customer can retry
+    refund.updated, refund.failed    final result of a refund that Stripe first reported as pending
 
 A late payment that cannot be fulfilled (no stock left, or the order was cancelled or
 already paid) is refunded in full; an unpaid order without stock is also cancelled.
@@ -62,11 +63,12 @@ def _send_pending_refund(event):
         refunds.refund_payment(payment)
 
 
-def _locked_payment(intent):
+def _locked_payment(intent_id):
     """(order, payment) of the intent, locked in the same sequence as everywhere else; None when unknown."""
-    found = Payment.objects.filter(stripe_payment_intent_id=intent.id).first()
+    # An empty id must not match payments that have no intent.
+    found = Payment.objects.filter(stripe_payment_intent_id=intent_id).first() if intent_id else None
     if found is None:
-        logger.warning("Stripe event for an unknown PaymentIntent %s.", intent.id)
+        logger.warning("Stripe event for an unknown PaymentIntent %s.", intent_id)
         return None
     order = Order.objects.select_for_update().get(pk=found.order_id)
     return order, Payment.objects.select_for_update().get(pk=found.pk)
@@ -79,7 +81,7 @@ def _matches(intent, payment):
 
 def _payment_succeeded(event):
     intent = event.data.object
-    locked = _locked_payment(intent)
+    locked = _locked_payment(intent.id)
     if locked is None:
         return False
     order, payment = locked
@@ -114,7 +116,7 @@ def _fulfil(order, paid_at):
 
 
 def _payment_failed(event):
-    locked = _locked_payment(event.data.object)
+    locked = _locked_payment(event.data.object.id)
     if locked is None:
         return False
     _, payment = locked
@@ -124,6 +126,41 @@ def _payment_failed(event):
     payment.status = Payment.Status.FAILED
     payment.save(update_fields=["status", "updated_at"])
     return True
+
+
+def _refund_changed(event):
+    refund = event.data.object
+    locked = _locked_payment(refund.payment_intent)
+    if locked is None:
+        return False
+    order, payment = locked
+    if not _is_refund_of(refund, payment):
+        return False
+    if payment.refund_status == Payment.RefundStatus.SUCCEEDED and refund.status in refunds.UNSUCCESSFUL:
+        logger.error("Stripe could not complete the refund of order %s after confirming it.", order.number)
+        return False
+
+    result = refunds.save_result(payment, refund.id, refund.status)
+    # The refund of a late or second payment does not change the order.
+    if order.payment_status != Order.PaymentStatus.REFUND_PENDING or payment.paid_at != order.paid_at:
+        return result != payment.refund_status
+    if result == Payment.RefundStatus.SUCCEEDED:
+        return lifecycle.confirm_refund(order)
+    if result == Payment.RefundStatus.FAILED:
+        return lifecycle.refund_failed(order)
+    return False
+
+
+def _is_refund_of(refund, payment):
+    """Only the refund this server asked for counts, not an earlier or a partial one."""
+    if payment.stripe_refund_id:
+        return payment.stripe_refund_id == refund.id
+    # The event can arrive before the answer to the refund request was saved.
+    return (
+        payment.refund_status == Payment.RefundStatus.PENDING
+        and refund.status not in refunds.UNSUCCESSFUL
+        and refund.amount == int(payment.amount * 100)
+    )
 
 
 def _remove_from_bag(order):
@@ -143,4 +180,6 @@ def _remove_from_bag(order):
 HANDLERS = {
     "payment_intent.succeeded": _payment_succeeded,
     "payment_intent.payment_failed": _payment_failed,
+    "refund.updated": _refund_changed,
+    "refund.failed": _refund_changed,
 }
