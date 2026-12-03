@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CancelOrder } from '../components/account/CancelOrder'
 import { OrderAddress, OrderItemList, OrderStatusBadge, OrderTimeline, RefundInfo } from '../components/account/OrderParts'
 import { TotalsList } from '../components/checkout/CheckoutParts'
+import { Panel } from '../components/ui/Panel'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { isNotFound, isUnauthorized } from '../services/errors'
@@ -114,13 +115,13 @@ function OrderDetail({ loaded }: { loaded: Order }) {
       </div>
 
       <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Panel id="products" title="Products">
+        <Panel title="Products">
           <OrderItemList order={order} />
         </Panel>
 
         <div className="space-y-8">
           {order.refunds.length > 0 && (
-            <Panel id="refund" title="Refund">
+            <Panel title="Refund">
               <div className="space-y-5">
                 {order.refunds.map((refund) => (
                   <RefundInfo key={refund.id} refund={refund} />
@@ -128,26 +129,14 @@ function OrderDetail({ loaded }: { loaded: Order }) {
               </div>
             </Panel>
           )}
-          <Panel id="summary" title="Summary">
+          <Panel title="Summary">
             <TotalsList totals={order} deliveryName={order.delivery_method_name} />
           </Panel>
-          <Panel id="address" title="Delivery address">
+          <Panel title="Delivery address">
             <OrderAddress order={order} />
           </Panel>
         </div>
       </div>
     </div>
-  )
-}
-
-function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  const headingId = `${id}-heading`
-  return (
-    <section aria-labelledby={headingId} className="border border-line bg-ivory p-5 sm:p-8">
-      <h2 id={headingId} className="mb-4 text-2xl">
-        {title}
-      </h2>
-      {children}
-    </section>
   )
 }

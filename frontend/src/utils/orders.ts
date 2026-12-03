@@ -30,7 +30,7 @@ export const REFUND_LABEL: Record<RefundStatus, string> = {
  * is still "paid" on the server. A cancelled order can have a refund although it stayed
  * unpaid: a late payment that was returned.
  */
-export function orderState(order: Order): OrderState {
+export function orderState(order: Pick<Order, 'status' | 'payment_status' | 'refunds'>): OrderState {
   if (order.payment_status === 'refund_pending') return 'refund_pending'
   if (order.status !== 'cancelled') return order.status
   if (order.refunds.some((refund) => refund.status === 'pending')) return 'refund_pending'

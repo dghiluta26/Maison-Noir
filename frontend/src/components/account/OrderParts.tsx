@@ -14,7 +14,7 @@ const STATE_CLASS: Record<OrderState, string> = {
   refunded: 'border border-line text-espresso-soft',
 }
 
-export function OrderStatusBadge({ order }: { order: Order }) {
+export function OrderStatusBadge({ order }: { order: Pick<Order, 'status' | 'payment_status' | 'refunds'> }) {
   const state = orderState(order)
   return (
     <span
@@ -109,7 +109,7 @@ const REFUND_TEXT: Record<OrderRefund['status'], string> = {
   failed: 'The refund could not be completed. No money was returned.',
 }
 
-export function RefundInfo({ refund }: { refund: OrderRefund }) {
+export function RefundInfo({ refund, forAdmin = false }: { refund: OrderRefund; forAdmin?: boolean }) {
   return (
     <div className="text-sm">
       <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold">
@@ -117,7 +117,9 @@ export function RefundInfo({ refund }: { refund: OrderRefund }) {
         <span>{formatPrice(refund.amount)}</span>
       </p>
       <p className="mt-1 leading-relaxed text-espresso-soft">
-        {REFUND_TEXT[refund.status]}
+        {refund.status === 'succeeded' && forAdmin
+          ? "The full amount was returned to the customer's card."
+          : REFUND_TEXT[refund.status]}
         {refund.refunded_at && ` Confirmed on ${formatDate(refund.refunded_at)}.`}
       </p>
     </div>
