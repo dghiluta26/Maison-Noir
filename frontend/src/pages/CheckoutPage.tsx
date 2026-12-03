@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { AddressSelector } from '../components/checkout/AddressSelector'
 import { DeliverySelector } from '../components/checkout/DeliverySelector'
-import { PaymentForm } from '../components/checkout/PaymentForm'
+import { CheckoutStep, SummaryLine, TotalsList } from '../components/checkout/CheckoutParts'
+import { PaymentStep } from '../components/checkout/PaymentStep'
 import { FormAlert } from '../components/auth/AuthCard'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -12,8 +13,7 @@ import { createOrder, getDeliveryMethods, quoteCheckout } from '../services/chec
 import { ApiError, isUnauthorized } from '../services/errors'
 import type { Address, AddressPayload } from '../types/address'
 import type { Cart } from '../types/cart'
-import type { CheckoutQuote, DeliveryMethod, Order, OrderTotals } from '../types/checkout'
-import { formatPrice } from '../utils/format'
+import type { CheckoutQuote, DeliveryMethod, Order } from '../types/checkout'
 
 /**
  * Checkout (protected by <RequireAuth>): address, delivery, review, payment.
@@ -23,15 +23,10 @@ import { formatPrice } from '../utils/format'
 export function CheckoutPage() {
   const { status, cart, notices, reload } = useCart()
   const [order, setOrder] = useState<Order | null>(null)
-  const [submitted, setSubmitted] = useState(false)
+  const navigate = useNavigate()
 
   function handleOrder(created: Order) {
     setOrder(created)
-    window.scrollTo(0, 0)
-  }
-
-  function handleSubmitted() {
-    setSubmitted(true)
     window.scrollTo(0, 0)
   }
 
@@ -49,10 +44,12 @@ export function CheckoutPage() {
         <h1 className="mt-3 text-4xl sm:text-5xl">Checkout</h1>
       </header>
 
-      {order && submitted ? (
-        <PaymentSubmitted order={order} />
-      ) : order ? (
-        <PaymentStep order={order} onSubmitted={handleSubmitted} onChange={handleChange} />
+      {order ? (
+        <PaymentStep
+          order={order}
+          onSubmitted={() => navigate(`/checkout/confirmation/${order.number}`, { replace: true })}
+          onChange={handleChange}
+        />
       ) : cart ? (
         <>
           {notices.length > 0 && (
@@ -156,7 +153,7 @@ function CheckoutForm({ cart, onOrder, initialAddresses, methods }: CheckoutForm
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
       <div className="min-w-0 space-y-12">
-        <Step number={1} title="Delivery address">
+        <CheckoutStep number={1} title="Delivery address">
           <AddressSelector
             addresses={addresses}
             selectedId={addressId}
@@ -164,15 +161,15 @@ function CheckoutForm({ cart, onOrder, initialAddresses, methods }: CheckoutForm
             onCreate={handleCreateAddress}
             disabled={submitting}
           />
-        </Step>
+        </CheckoutStep>
 
-        <Step number={2} title="Delivery method">
+        <CheckoutStep number={2} title="Delivery method">
           {methods.length > 0 ? (
             <DeliverySelector methods={methods} selectedId={methodId} onSelect={setMethodId} disabled={submitting} />
           ) : (
             <p className="text-sm text-espresso-soft">No delivery method is available at the moment.</p>
           )}
-        </Step>
+        </CheckoutStep>
       </div>
 
       <aside aria-labelledby="review-heading" className="h-fit min-w-0 border border-line bg-ivory p-6 sm:p-8 lg:sticky lg:top-28">
@@ -214,19 +211,6 @@ function CheckoutForm({ cart, onOrder, initialAddresses, methods }: CheckoutForm
   )
 }
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
-  const headingId = `checkout-step-${number}`
-  return (
-    <section aria-labelledby={headingId}>
-      <p className="eyebrow">Step {number}</p>
-      <h2 id={headingId} className="mt-2 mb-6 text-3xl">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
 function Totals({ quote }: { quote: CheckoutQuote }) {
   return (
     <>
@@ -237,38 +221,6 @@ function Totals({ quote }: { quote: CheckoutQuote }) {
       </ul>
       <TotalsList totals={quote} deliveryName={quote.delivery_method.name} />
     </>
-  )
-}
-
-function SummaryLine({ label, total }: { label: string; total: string }) {
-  return (
-    <li className="flex justify-between gap-4">
-      <span className="min-w-0 break-words text-espresso-soft">{label}</span>
-      <span className="shrink-0">{formatPrice(total)}</span>
-    </li>
-  )
-}
-
-function TotalsList({ totals, deliveryName }: { totals: OrderTotals; deliveryName: string }) {
-  return (
-    <dl className="mt-6 space-y-3 text-sm">
-      <TotalRow label="Subtotal" value={formatPrice(totals.subtotal)} />
-      {Number(totals.discount_total) > 0 && <TotalRow label="Discount" value={`−${formatPrice(totals.discount_total)}`} />}
-      <TotalRow label={deliveryName} value={Number(totals.delivery_cost) === 0 ? 'Free' : formatPrice(totals.delivery_cost)} />
-      <div className="flex justify-between gap-4 border-t border-line pt-4 text-base font-semibold">
-        <dt>Total</dt>
-        <dd>{formatPrice(totals.total)}</dd>
-      </div>
-    </dl>
-  )
-}
-
-function TotalRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-espresso-soft">{label}</dt>
-      <dd className="shrink-0">{value}</dd>
-    </div>
   )
 }
 
@@ -287,66 +239,6 @@ function QuoteError({ error, onRetry }: { error: Error; onRetry: () => void }) {
         </button>
       )}
     </div>
-  )
-}
-
-interface PaymentStepProps {
-  order: Order
-  onSubmitted: () => void
-  onChange: () => void
-}
-
-/** The order is saved as New / Unpaid and waits for its payment. */
-function PaymentStep({ order, onSubmitted, onChange }: PaymentStepProps) {
-  return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
-      <div className="min-w-0">
-        <Step number={4} title="Payment">
-          <div className="border border-line bg-ivory p-5 sm:p-8">
-            <PaymentForm order={order} onSubmitted={onSubmitted} />
-          </div>
-        </Step>
-      </div>
-
-      <aside aria-labelledby="order-heading" className="h-fit min-w-0 border border-line bg-ivory p-6 sm:p-8 lg:sticky lg:top-28">
-        <p className="eyebrow">Order</p>
-        <h2 id="order-heading" className="mt-2 text-2xl break-words">
-          {order.number}
-        </h2>
-        <ul className="mt-6 space-y-3 border-b border-line pb-6 text-sm">
-          {order.items.map((item) => (
-            <SummaryLine key={item.id} label={`${item.quantity} × ${item.product_name}`} total={item.line_total} />
-          ))}
-        </ul>
-        <TotalsList totals={order} deliveryName={order.delivery_method_name} />
-        <button
-          type="button"
-          className="eyebrow mt-6 inline-block border-b border-espresso pb-1 hover:text-burgundy"
-          onClick={onChange}
-        >
-          Change address or delivery
-        </button>
-      </aside>
-    </div>
-  )
-}
-
-/** Stripe accepted the card; the server marks the order Paid when the webhook arrives (2.5). */
-function PaymentSubmitted({ order }: { order: Order }) {
-  return (
-    <StatusMessage
-      title="Thank you"
-      action={
-        <Link to="/account?tab=orders" className="btn-primary">
-          View my orders
-        </Link>
-      }
-    >
-      <p>
-        Your payment for order <span className="font-semibold text-espresso">{order.number}</span> was sent.
-      </p>
-      <p className="mt-2">The order will be shown as paid as soon as the payment is confirmed.</p>
-    </StatusMessage>
   )
 }
 

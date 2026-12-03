@@ -4,10 +4,10 @@ Order API (spec A5).
 POST /api/orders/quote/   totals of the customer's cart with a delivery method
 POST /api/orders/         creates a New / Unpaid order from the customer's cart
 GET  /api/orders/         the customer's own orders, newest first
+GET  /api/orders/{number}/   one own order (confirmation page); 404 for another customer's order
 
 Logged-in customers only, always on their own cart and addresses. Creating an
 order answers 201, or 200 with the same order when the request is repeated.
-The order details route is task 3.1.
 """
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -44,13 +44,17 @@ class OrderQuoteView(APIView):
         return Response(quote_data(quote, request))
 
 
+def _own_orders(user):
+    return Order.objects.filter(user=user).prefetch_related(
+        "items__product__category", "items__product__collection", "items__product__images"
+    )
+
+
 class OrderListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        orders = Order.objects.filter(user=request.user).prefetch_related(
-            "items__product__category", "items__product__collection", "items__product__images"
-        )
+        orders = _own_orders(request.user)
         return Response(OrderSerializer(orders, many=True, context={"request": request}).data)
 
     def post(self, request):
@@ -64,3 +68,13 @@ class OrderListView(APIView):
             OrderSerializer(order, context={"request": request}).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class OrderDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, number):
+        order = _own_orders(request.user).filter(number=number).first()
+        if order is None:
+            return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(OrderSerializer(order, context={"request": request}).data)
