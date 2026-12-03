@@ -6,9 +6,9 @@ buy the last unit at the same time:
 
     available stock = product.stock_quantity - sum(active reservations)
 
-- active:   held while the order's Stripe session can still be paid;
+- active:   held while the order's Stripe PaymentIntent can still be paid;
 - consumed: payment confirmed; physical stock was decreased exactly once;
-- released: session expired or the unpaid order was cancelled; nothing was decreased;
+- released: payment closed or the unpaid order was cancelled; nothing was decreased;
 - restored: a consumed reservation whose stock was put back after a refund (exactly once).
 
 Adding to the cart reserves nothing. The reservation service (locking, consume,

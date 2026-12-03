@@ -11,9 +11,9 @@ customers can therefore never both reserve or buy the last unit.
 
 Lifecycle of an order's reservations:
 
-    reserve_for_order   -> active      (checkout starts, before the Stripe session)
+    reserve_for_order   -> active      (checkout starts, before the Stripe PaymentIntent)
     consume_for_order   -> consumed    (verified payment: physical stock decreases once)
-    release_for_order   -> released    (session expired / unpaid order cancelled: no stock change)
+    release_for_order   -> released    (payment closed / unpaid order cancelled: no stock change)
     restore_for_order   -> restored    (refund confirmed for a paid order: stock returns once)
 
 All four are idempotent: calling them again (e.g. a repeated Stripe webhook)
@@ -37,7 +37,7 @@ Status = StockReservation.Status
 
 
 def reservation_minutes():
-    """How long a reservation is held. Keep it at least as long as the Stripe session can be paid."""
+    """How long a reservation is held. Keep it at least as long as the Stripe PaymentIntent can be paid."""
     return getattr(settings, "STOCK_RESERVATION_MINUTES", 60)
 
 
