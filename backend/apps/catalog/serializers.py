@@ -52,7 +52,8 @@ class ProductSummarySerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     collection = CollectionSerializer(read_only=True)
     primary_image = serializers.SerializerMethodField()
-    in_stock = serializers.BooleanField(read_only=True)
+    in_stock = serializers.SerializerMethodField()
+    stock_quantity = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -69,11 +70,35 @@ class ProductSummarySerializer(serializers.ModelSerializer):
             "stock_quantity",
         ]
 
+    def get_stock_quantity(self, product):
+        """Units customers can buy in the public catalogue; physical stock where they were not loaded (admin)."""
+        return getattr(product, "available_units", product.stock_quantity)
+
+    def get_in_stock(self, product):
+        return self.get_stock_quantity(product) > 0
+
     def get_primary_image(self, product):
         image = product.primary_image
         if image is None:
             return None
         return ProductImageSerializer(image, context=self.context).data
+
+
+class ProductFilterSerializer(serializers.Serializer):
+    """Query parameters of the public product list (spec B1). An invalid value is refused, not ignored."""
+
+    ORDERINGS = ["price", "-price", "created_at", "-created_at"]
+    IN_STOCK, OUT_OF_STOCK = "in_stock", "out_of_stock"
+
+    min_price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False)
+    max_price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False)
+    availability = serializers.ChoiceField(choices=[IN_STOCK, OUT_OF_STOCK], required=False)
+    ordering = serializers.ChoiceField(choices=ORDERINGS, required=False)
+
+    def validate(self, attrs):
+        if "min_price" in attrs and "max_price" in attrs and attrs["min_price"] > attrs["max_price"]:
+            raise serializers.ValidationError({"max_price": ["The maximum price is lower than the minimum price."]})
+        return attrs
 
 
 class ProductDetailSerializer(ProductSummarySerializer):

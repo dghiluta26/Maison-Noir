@@ -367,7 +367,7 @@ Status values:
 
 | No. | Task | Points | Assigned to | Status |
 |---:|---|---|---|---|
-| B1 | Filtered search: combinable filters by category, price range and availability, sorting by price and date added, filters kept in the URL | 5 | Not assigned | In progress: search and category pages with the state in the URL; missing price and availability filters and sorting |
+| B1 | Filtered search: combinable filters by category, price range and availability, sorting by price and date added, filters kept in the URL | 5 | Not assigned | In progress: search and category pages with the state in the URL; backend filters and sorting done; missing the filter interface |
 | B2 | Recommendations: "Similar products" or "Frequently bought together", computed from data (category, attributes or orders) | 4 | Not assigned | Planned |
 | B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Not assigned | Planned |
 | B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | In progress: dashboard with daily sales, top 5 products and average order for 7, 30 or 90 days; missing the statistics API and a custom interval |
