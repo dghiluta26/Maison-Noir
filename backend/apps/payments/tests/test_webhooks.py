@@ -6,9 +6,9 @@ import stripe
 
 from apps.cart.models import Cart
 from apps.catalog.models import Product
-from apps.inventory.services import InsufficientStock, available_quantity, reserve_for_order
-from apps.orders import lifecycle
+from apps.inventory.services import available_quantity, reserve_for_order
 from apps.orders.models import OrderItem
+from apps.payments import webhooks
 from apps.payments.models import Payment, WebhookEvent
 from apps.payments.webhooks import handle_event
 
@@ -172,19 +172,20 @@ def test_other_event_types_are_ignored_and_not_stored(order):
     assert not WebhookEvent.objects.exists()
 
 
-def test_event_that_fails_is_rolled_back_and_can_be_sent_again(order, perfume, candle):
-    lifecycle.payment_session_expired(order)
-    Product.objects.filter(pk=perfume.pk).update(stock_quantity=1)
+def test_event_that_fails_is_rolled_back_and_can_be_sent_again(order, perfume, candle, monkeypatch):
+    def fail(order):
+        raise RuntimeError("database is down")
 
-    with pytest.raises(InsufficientStock):
-        handle_event(make_event())
+    with monkeypatch.context() as patch:
+        patch.setattr(webhooks, "_remove_from_bag", fail)
+        with pytest.raises(RuntimeError):
+            handle_event(make_event())
     assert not WebhookEvent.objects.exists()
     assert order.payments.get().status == Payment.Status.PENDING
-    assert stock(perfume, candle) == [1, 5]
+    assert stock(perfume, candle) == [5, 5]
 
-    Product.objects.filter(pk=perfume.pk).update(stock_quantity=2)
     assert handle_event(make_event()) is True
-    assert stock(perfume, candle) == [0, 4]
+    assert stock(perfume, candle) == [3, 4]
 
 
 def test_paid_amount_is_the_order_total(order):
