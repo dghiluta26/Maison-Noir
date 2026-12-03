@@ -8,8 +8,8 @@ const withDecimals = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 })
 
-/** Formats an API decimal string such as "1590.00" as "1,590 lei". */
-export function formatPrice(price: string): string {
+/** Formats an API decimal string such as "1590.00" (or a number) as "1,590 lei". */
+export function formatPrice(price: string | number): string {
   const amount = Number(price)
   const formatter = Number.isInteger(amount) ? wholeNumber : withDecimals
   return `${formatter.format(amount)} lei`
