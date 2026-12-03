@@ -4,7 +4,7 @@ Payments API (spec A6).
 POST /api/payments/intent/   opens the payment of an own unpaid order
 
 Returns {"client_secret": "..."} for the card form; a repeated request returns the
-same open payment. The order becomes Paid only through the signed webhook (2.5).
+same PaymentIntent. The order becomes Paid only through the signed webhook (2.5).
 """
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated

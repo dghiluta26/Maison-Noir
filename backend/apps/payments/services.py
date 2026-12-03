@@ -1,23 +1,27 @@
 """
-Payment service: opens a Stripe Checkout Session for an unpaid order (spec A6, A7; P3 plan 2.4).
+Payment service: opens a Stripe PaymentIntent for an unpaid order (P2 spec A6, A7; P3 plan 2.4).
 
     1. close payment attempts of the customer's other unpaid orders
     2. reserve the stock and save a pending Payment    (one short transaction)
-    3. create the Checkout Session at Stripe           (no database lock is held)
-    4. save the session id on the Payment              (one short transaction)
+    3. create the PaymentIntent at Stripe              (no database lock is held)
+    4. save the intent id on the Payment               (one short transaction)
 
-The browser gets only the session's client secret. Nothing here marks an order
+The browser gets only the intent's client secret. Nothing here marks an order
 Paid: only the signed webhook does (2.5).
 
-A session can only be paid by a browser that received its client secret, and the
-secret is returned only after step 4. A session whose id was never saved can
+An intent can only be paid by a browser that received its client secret, and the
+secret is returned only after step 4. An intent whose id was never saved can
 therefore never be paid, so its stock can be released safely.
+
+A declined card does not close the intent: the customer retries with the same
+one, also after the webhook marked the Payment failed. An order never has two
+payable intents.
 """
 from datetime import timedelta
 
 import stripe
-from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.inventory import services as inventory
@@ -27,9 +31,10 @@ from apps.orders.models import Order
 from .models import Payment
 from .stripe_client import get_client
 
-# Stripe accepts 30 minutes to 24 hours, counted from the creation of the session.
-SESSION_MINUTES = 40
-# An attempt still without a session after this time was interrupted; a new one starts.
+# Stripe statuses in which the customer can still pay.
+OPEN_STATUSES = {"requires_payment_method", "requires_confirmation", "requires_action"}
+CANCELED = "canceled"
+# An attempt still without an intent after this time was interrupted; a new one starts.
 INTERRUPTED_AFTER = timedelta(minutes=5)
 
 
@@ -62,8 +67,8 @@ class PaymentUnavailable(Exception):
 
 def start_payment(user, order_number):
     """
-    Returns the client secret of the order's open Checkout Session, creating it when needed.
-    A repeated call returns the same session, so an order has one payable session at a time.
+    Returns the client secret of the order's PaymentIntent, creating it when needed.
+    A repeated call returns the same intent, so an order has one payable intent at a time.
 
     Raises Order.DoesNotExist (also for another customer's order), OrderNotPayable,
     PaymentProcessing, PaymentUnavailable, PaymentsNotConfigured or inventory.InsufficientStock.
@@ -76,12 +81,12 @@ def start_payment(user, order_number):
     _close_other_payments(client, order)
     payment = _reserve_and_prepare(order)
     secret = None
-    if payment.stripe_checkout_session_id:
-        secret = _open_session_secret(client, payment)
+    if payment.stripe_payment_intent_id:
+        secret = _open_intent_secret(client, payment)
         if secret is None:
             payment = _reserve_and_prepare(order)
     if secret is None:
-        secret = _create_session(client, payment)
+        secret = _create_intent(client, payment)
     # Again, in case another tab started paying a different order at the same moment.
     _close_other_payments(client, order)
     return secret
@@ -96,122 +101,118 @@ def _lock_order(order):
     return Order.objects.select_for_update().get(pk=order.pk)
 
 
+def _still_payable():
+    """Payments that may have a payable intent: pending ones, and failed ones after a declined card."""
+    return Q(status=Payment.Status.PENDING) | Q(status=Payment.Status.FAILED, stripe_payment_intent_id__isnull=False)
+
+
 @transaction.atomic
 def _reserve_and_prepare(order):
-    """Reserves the stock and returns the order's pending payment, created when missing."""
+    """Reserves the stock and returns the order's pending payment: the open one, or a new one."""
     order = _lock_order(order)
     _check_payable(order)
-    # Never shorter than the session, so stock is held for as long as it can be paid.
-    inventory.reserve_for_order(order, minutes=max(inventory.reservation_minutes(), SESSION_MINUTES))
+    inventory.reserve_for_order(order)
 
-    payment = order.payments.filter(status=Payment.Status.PENDING).first()
-    if payment and not payment.stripe_checkout_session_id and payment.created_at < timezone.now() - INTERRUPTED_AFTER:
-        payment.status = Payment.Status.FAILED
-        payment.save(update_fields=["status", "updated_at"])
-        payment = None
-    return payment or Payment.objects.create(order=order, amount=order.total)
+    payment = order.payments.select_for_update().filter(_still_payable()).first()
+    if payment is None:
+        return Payment.objects.create(order=order, amount=order.total)
+    if not payment.stripe_payment_intent_id and payment.created_at < timezone.now() - INTERRUPTED_AFTER:
+        _set_status(payment, Payment.Status.FAILED)
+        return Payment.objects.create(order=order, amount=order.total)
+    if payment.status == Payment.Status.FAILED:
+        _set_status(payment, Payment.Status.PENDING)
+    return payment
 
 
-def _open_session_secret(client, payment):
-    """Client secret of the payment's session, or None when it expired (the payment is then closed)."""
+def _set_status(payment, status):
+    payment.status = status
+    payment.save(update_fields=["status", "updated_at"])
+
+
+def _open_intent_secret(client, payment):
+    """Client secret of the payment's intent, or None when it was cancelled (the payment is then closed)."""
     try:
-        session = client.v1.checkout.sessions.retrieve(payment.stripe_checkout_session_id)
+        intent = client.v1.payment_intents.retrieve(payment.stripe_payment_intent_id)
     except stripe.StripeError as error:
         raise PaymentUnavailable() from error
-    if session.status == "complete":
-        raise PaymentProcessing(payment.order)
-    if session.status == "open":
-        return session.client_secret
-    _close_payment(payment, Payment.Status.EXPIRED)
-    return None
+    if intent.status in OPEN_STATUSES:
+        return intent.client_secret
+    if intent.status == CANCELED:
+        _close_payment(payment, Payment.Status.CANCELLED)
+        return None
+    # "processing" or "succeeded": the webhook will confirm it.
+    raise PaymentProcessing(payment.order)
 
 
-def _create_session(client, payment):
+def _create_intent(client, payment):
     try:
-        # A parallel request for the same payment gets the same session from Stripe.
-        session = client.v1.checkout.sessions.create(
-            params=session_params(payment),
-            options={"idempotency_key": f"checkout-{payment.order.number}-{payment.pk}"},
+        # A parallel request for the same payment gets the same intent from Stripe.
+        intent = client.v1.payment_intents.create(
+            params=intent_params(payment),
+            options={"idempotency_key": f"intent-{payment.order.number}-{payment.pk}"},
         )
     except stripe.StripeError as error:
-        _close_payment(payment, Payment.Status.FAILED, only_without_session=True)
+        _close_payment(payment, Payment.Status.FAILED, only_without_intent=True)
         raise PaymentUnavailable() from error
 
-    if not _save_session_id(payment, session.id):
-        # The payment was closed meanwhile: this session must not stay open.
-        _expire_session(client, session.id)
+    if not _save_intent_id(payment, intent.id):
+        # The payment was closed meanwhile: this intent must not stay payable.
+        _cancel_intent(client, intent.id)
         raise PaymentUnavailable()
-    return session.client_secret
+    return intent.client_secret
 
 
-def session_params(payment):
+def intent_params(payment):
     """Request for Stripe. The amount is always the order's total from the database."""
     order = payment.order
-    metadata = {"order_number": order.number, "payment_id": str(payment.pk)}
     return {
-        "mode": "payment",
-        "ui_mode": "elements",
+        "amount": int(payment.amount * 100),  # bani
+        "currency": "ron",
         "allowed_payment_method_types": ["card"],
-        "line_items": [
-            {
-                "quantity": 1,
-                "price_data": {
-                    "currency": "ron",
-                    "unit_amount": int(payment.amount * 100),  # bani
-                    "product_data": {"name": f"MAISON NOIR order {order.number}"},
-                },
-            }
-        ],
-        "customer_email": order.customer_email,
-        "client_reference_id": order.number,
-        "metadata": metadata,
-        # Copied to the PaymentIntent, whose events confirm the payment (2.5).
-        "payment_intent_data": {"metadata": metadata},
-        "expires_at": int((payment.created_at + timedelta(minutes=SESSION_MINUTES)).timestamp()),
-        "return_url": f"{settings.FRONTEND_URL}/checkout/confirmation/{order.number}",
+        "description": f"MAISON NOIR order {order.number}",
+        "metadata": {"order_id": str(order.pk), "order_number": order.number, "payment_id": str(payment.pk)},
     }
 
 
 @transaction.atomic
-def _save_session_id(payment, session_id):
+def _save_intent_id(payment, intent_id):
     """False when the payment or its order was closed while Stripe was answering."""
     order = _lock_order(payment.order)
     current = Payment.objects.select_for_update().get(pk=payment.pk)
     if order.status != Order.Status.NEW or current.status != Payment.Status.PENDING:
         return False
-    if current.stripe_checkout_session_id is None:
-        current.stripe_checkout_session_id = session_id
-        current.save(update_fields=["stripe_checkout_session_id", "updated_at"])
-    return current.stripe_checkout_session_id == session_id
+    if current.stripe_payment_intent_id is None:
+        current.stripe_payment_intent_id = intent_id
+        current.save(update_fields=["stripe_payment_intent_id", "updated_at"])
+    return current.stripe_payment_intent_id == intent_id
 
 
 @transaction.atomic
-def _close_payment(payment, status, only_without_session=False):
-    """Closes a pending payment that can no longer be paid and releases the order's stock."""
+def _close_payment(payment, status, only_without_intent=False):
+    """Closes a payment that can no longer be paid and releases the order's stock."""
     order = _lock_order(payment.order)
-    current = Payment.objects.select_for_update().get(pk=payment.pk)
-    if current.status != Payment.Status.PENDING:
+    current = Payment.objects.select_for_update().filter(_still_payable(), pk=payment.pk).first()
+    if current is None:
         return
-    if only_without_session and current.stripe_checkout_session_id:
-        return  # a parallel request opened the session
-    current.status = status
-    current.save(update_fields=["status", "updated_at"])
+    if only_without_intent and current.stripe_payment_intent_id:
+        return  # a parallel request opened the intent
+    _set_status(current, status)
     lifecycle.payment_session_expired(order)
 
 
-def _expire_session(client, session_id):
-    """Expires a session if it is still open; returns its final status."""
+def _cancel_intent(client, intent_id):
+    """Cancels an intent if it can still be paid; returns its final status."""
     try:
-        session = client.v1.checkout.sessions.retrieve(session_id)
-        if session.status == "open":
+        intent = client.v1.payment_intents.retrieve(intent_id)
+        if intent.status in OPEN_STATUSES:
             try:
-                session = client.v1.checkout.sessions.expire(session_id)
+                intent = client.v1.payment_intents.cancel(intent_id)
             except stripe.InvalidRequestError:
-                # It was paid or expired a moment ago.
-                session = client.v1.checkout.sessions.retrieve(session_id)
+                # It was paid or cancelled a moment ago.
+                intent = client.v1.payment_intents.retrieve(intent_id)
     except stripe.StripeError as error:
         raise PaymentUnavailable() from error
-    return session.status
+    return intent.status
 
 
 def _close_other_payments(client, order):
@@ -220,11 +221,11 @@ def _close_other_payments(client, order):
     earlier order must not stay payable in another tab. It stays New and can be paid later.
     """
     others = Payment.objects.filter(
-        order__user=order.user_id, order__status=Order.Status.NEW, status=Payment.Status.PENDING
+        _still_payable(), order__user=order.user_id, order__status=Order.Status.NEW
     ).exclude(order=order.pk)
     for payment in others.select_related("order"):
-        if not payment.stripe_checkout_session_id:
-            _close_payment(payment, Payment.Status.FAILED, only_without_session=True)
-        elif _expire_session(client, payment.stripe_checkout_session_id) == "expired":
-            _close_payment(payment, Payment.Status.EXPIRED)
-        # "complete": already paid, the webhook will confirm it.
+        if not payment.stripe_payment_intent_id:
+            _close_payment(payment, Payment.Status.FAILED, only_without_intent=True)
+        elif _cancel_intent(client, payment.stripe_payment_intent_id) == CANCELED:
+            _close_payment(payment, Payment.Status.CANCELLED)
+        # Otherwise it was already paid: the webhook will confirm it.
