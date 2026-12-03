@@ -5,6 +5,7 @@ import { RequireAdmin } from './components/auth/RequireAdmin'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { Layout } from './components/layout/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { AdminCustomersPage } from './pages/admin/AdminCustomersPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { AdminGroupPage, AdminNewGroupPage } from './pages/admin/AdminGroupPage'
 import { AdminGroupsPage } from './pages/admin/AdminGroupsPage'
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
             Component: AdminLayout,
             children: [
               { index: true, Component: AdminDashboardPage },
+              { path: 'customers', Component: AdminCustomersPage },
               { path: 'orders', Component: AdminOrdersPage },
               { path: 'orders/:number', Component: AdminOrderPage },
               { path: 'products', Component: AdminProductsPage },

@@ -46,5 +46,19 @@ export interface AdminOrderQuery {
   page?: number
 }
 
+export interface AdminCustomer {
+  id: number
+  email: string
+  first_name: string
+  last_name: string
+  phone_number: string
+  is_active: boolean
+  date_joined: string
+  last_login: string | null
+  order_count: number
+  paid_order_count: number
+  address_count: number
+}
+
 /** Result of a status change. */
 export type AdminOrderOutcome = 'shipped' | 'delivered' | 'cancelled' | 'refunded' | 'refund_pending' | 'unchanged'

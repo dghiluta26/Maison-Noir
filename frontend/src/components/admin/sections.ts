@@ -10,4 +10,5 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { to: '/admin/products', label: 'Products', description: 'Add and edit products, their stock and images.' },
   { to: '/admin/categories', label: 'Categories', description: 'Organise the product types of the store.' },
   { to: '/admin/collections', label: 'Collections', description: 'Edit the collections, their stories and images.' },
+  { to: '/admin/customers', label: 'Customers', description: 'See the customer accounts and find their orders.' },
 ]
