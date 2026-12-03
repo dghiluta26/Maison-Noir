@@ -1,0 +1,109 @@
+import { useState, type PointerEvent } from 'react'
+import { formatBani, roundMaximum, type DailySales } from '../../../utils/statistics'
+
+const dayLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+
+function ordersLabel(count: number): string {
+  return `${count} ${count === 1 ? 'order' : 'orders'}`
+}
+
+/** Columns with the money earned each day, and the same values as a table. */
+export function DailySalesChart({ days }: { days: DailySales[] }) {
+  const [active, setActive] = useState<number | null>(null)
+  // The axis is in lei.
+  const maximum = Math.max(10, roundMaximum(Math.max(...days.map(({ earned }) => earned)) / 100))
+  const shown = active === null ? undefined : days[active]
+  const position = active === null ? 0 : ((active + 0.5) / days.length) * 100
+
+  /** The day under the pointer; any height counts, so short columns are easy to reach. */
+  function handlePointer(event: PointerEvent<HTMLDivElement>) {
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    const index = Math.floor(((event.clientX - left) / width) * days.length)
+    setActive(Math.min(days.length - 1, Math.max(0, index)))
+  }
+
+  return (
+    <div>
+      <div aria-hidden="true" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+        <div className="relative h-56 min-w-10 text-right text-xs text-espresso-soft tabular-nums">
+          {[1, 0.5, 0].map((part) => (
+            <span
+              key={part}
+              className="absolute right-0 -translate-y-1/2"
+              style={{ top: `${(1 - part) * 100}%` }}
+            >
+              {(maximum * part).toLocaleString('en-US')}
+            </span>
+          ))}
+        </div>
+        <div
+          className="relative h-56"
+          onPointerMove={handlePointer}
+          onPointerDown={handlePointer}
+          onPointerLeave={() => setActive(null)}
+        >
+          {[0, 50, 100].map((top) => (
+            <div key={top} className="absolute inset-x-0 h-px bg-line" style={{ top: `${top}%` }} />
+          ))}
+          <div className="absolute inset-0 flex items-end">
+            {days.map(({ date, earned }, index) => (
+              <div
+                key={date.getTime()}
+                className={`flex h-full flex-1 items-end justify-center px-px ${
+                  index === active ? 'bg-champagne/25' : ''
+                }`}
+              >
+                <div
+                  className="w-full max-w-6 rounded-t bg-burgundy"
+                  style={{ height: `${(earned / 100 / maximum) * 100}%` }}
+                />
+              </div>
+            ))}
+          </div>
+          {shown && (
+            <div
+              className="pointer-events-none absolute top-0 border border-line bg-ivory px-3 py-2 text-xs whitespace-nowrap shadow-sm"
+              // Stays inside the chart: the left edge at the first day, the right edge at the last one.
+              style={{ left: `${position}%`, transform: `translateX(-${position}%)` }}
+            >
+              <span className="block text-espresso-soft">{dayLabel.format(shown.date)}</span>
+              <span className="block font-semibold">{formatBani(shown.earned)}</span>
+              <span className="block text-espresso-soft">{ordersLabel(shown.orders)}</span>
+            </div>
+          )}
+        </div>
+        <div className="col-start-2 mt-2 flex justify-between text-xs text-espresso-soft">
+          {[0, Math.floor((days.length - 1) / 2), days.length - 1].map((index) => (
+            <span key={index}>{dayLabel.format(days[index].date)}</span>
+          ))}
+        </div>
+      </div>
+
+      <details className="mt-6 text-sm">
+        <summary className="cursor-pointer text-xs text-burgundy hover:underline">Show as a table</summary>
+        <div className="mt-3 max-h-72 overflow-y-auto">
+          <table className="w-full text-left text-xs tabular-nums">
+            <thead className="text-espresso-soft">
+              <tr className="border-b border-line">
+                <th className="py-2 font-semibold">Day</th>
+                <th className="py-2 text-right font-semibold">Orders</th>
+                <th className="py-2 text-right font-semibold">Money earned</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map(({ date, earned, orders }) => (
+                <tr key={date.getTime()} className="border-b border-line">
+                  <th scope="row" className="py-2 font-normal">
+                    {dayLabel.format(date)}
+                  </th>
+                  <td className="py-2 text-right">{orders}</td>
+                  <td className="py-2 text-right">{formatBani(earned)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  )
+}

@@ -61,7 +61,7 @@ Primary responsibilities:
 | Local Environment | Docker Compose |
 | Version Control | GitHub |
 
-The administration panel will be custom built in React and connected to secured Django REST API endpoints.
+The administration panel is custom built in React (`/admin`) and connected to secured Django REST API endpoints.
 
 ---
 
@@ -273,15 +273,15 @@ Frontend structure:
 
 ```text
 frontend/src/
-├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (orders, refunds, addresses) and ui building blocks
+├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (orders, refunds, addresses), admin (administration panel) and ui building blocks
 ├── context/      # AuthProvider: the logged-in user for the whole app (read it with useAuth())
 ├── mocks/        # TEMPORARY sample favourites for the account preview; only accountService imports it
 ├── pages/        # one component per route
-├── services/     # the only layer that talks to the API (catalogue, auth, account, API errors)
+├── services/     # the only layer that talks to the API (catalogue, auth, account, administration, API errors)
 ├── hooks/        # reusable React hooks (e.g. useAsync for loading/error states)
 ├── types/        # TypeScript interfaces mirroring the REST API responses
 ├── styles/       # Tailwind CSS entry point and MAISON NOIR design tokens
-├── utils/        # formatting helpers (prices) and auth form validation
+├── utils/        # formatting helpers (prices), form validation and order helpers
 ├── router.tsx    # route definitions
 └── main.tsx      # application entry point
 ```
@@ -290,7 +290,7 @@ frontend/src/
 
 > Authentication (sign in, register, sign out, `/account`) uses the live auth API through `src/services/authService.ts`; see `docs/api/auth.md` for the contract. The access token is kept in memory only and the refresh token in an httpOnly cookie, so the session survives a page reload. Requests that need a logged-in user go through `authRequest()`, which refreshes the access token once on `401` and retries. Pages that need a logged-in user are wrapped in `<RequireAuth>` (see `src/router.tsx`).
 >
-> Open the app at **http://localhost:5173**, not `127.0.0.1`: the refresh cookie only works when the frontend and the API are both on `localhost`. To test the admin role, create an account with `python manage.py createsuperuser`.
+> Open the app at **http://localhost:5173**, not `127.0.0.1`: the refresh cookie only works when the frontend and the API are both on `localhost`. To test the admin role, create an account with `python manage.py createsuperuser` and sign in on the same page: the administration panel is at http://localhost:5173/admin.
 
 ---
 
@@ -340,7 +340,7 @@ Status values:
 | A6 | Sandbox payment: an order becomes Paid only on the payment processor's confirmation (Stripe webhook), not the browser redirect; a failed payment leaves it Unpaid | Alexia | Done: Stripe test payments confirmed by a signed webhook; declined cards, late payments and refunds handled |
 | A7 | Stock management: stock decreases when payment is confirmed and is restored when an order is cancelled; two customers cannot buy the last unit at the same time | Denis | Planned |
 | A8 | Order history: customers see their orders with date, products, total and status | Alexia | Done: order list, order details with a status timeline, refunds page; customers can cancel an order until it is shipped |
-| A9 | Administration panel: separate admin role; product and category CRUD with image upload; order list filterable by status with transitions New → Paid → Shipped → Delivered, or Cancelled | Denis | In progress: admin role and admin products API done; missing category CRUD, orders and the React admin panel |
+| A9 | Administration panel: separate admin role; product and category CRUD with image upload; order list filterable by status with transitions New → Paid → Shipped → Delivered, or Cancelled | Denis | Done: React admin panel for orders (filters, status changes, refunds), products, categories and collections (with image upload) and customers (read-only) |
 | A10 | Basic security: server-side validation, CSRF protection, ORM or parameterised queries; admin pages and API endpoints blocked on the server for regular users | Denis | In progress: validation, ORM and server-side admin blocking (403) done; to be extended to every new endpoint |
 | A11 | Responsive design: all customer-facing pages usable on a 360 px wide screen | Alexia | In progress: current pages are mobile-first; to be checked for every new page |
 | A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | In progress: 107 backend tests run with `pytest`; missing cart, total and payment tests |

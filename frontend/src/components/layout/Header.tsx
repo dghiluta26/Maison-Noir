@@ -102,11 +102,14 @@ function AccountNav() {
             <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" />
           </svg>
           <span className="hidden md:inline lg:hidden">Account</span>
-          <span className="hidden lg:inline">
-            {user.first_name}
-            {user.role === 'admin' && <span className="ml-2 text-taupe">· Admin</span>}
-          </span>
+          <span className="hidden lg:inline">{user.first_name}</span>
         </NavLink>
+        {/* On small screens, the administration link is on the account page. */}
+        {user.role === 'admin' && (
+          <NavLink to="/admin" className={(state) => `${navLinkClass(state)} hidden md:inline-block`}>
+            Admin
+          </NavLink>
+        )}
         {/* On small screens, sign out is on the account page. */}
         <button
           type="button"
