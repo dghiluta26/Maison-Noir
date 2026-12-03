@@ -75,7 +75,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           </li>
           <li aria-hidden="true">/</li>
           <li>
-            <Link to={catalogueLink('category', product.category.slug)} className="hover:text-burgundy">
+            <Link to={categoryLink(product.category.slug)} className="hover:text-burgundy">
               {product.category.name}
             </Link>
           </li>
@@ -119,7 +119,17 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           )}
           <p className="eyebrow">
             {product.category.name}
-            {product.collection && <> · {product.collection.name}</>}
+            {product.collection && (
+              <>
+                {' · '}
+                <Link
+                  to={`/collections/${product.collection.slug}`}
+                  className="underline-offset-4 hover:text-burgundy hover:underline"
+                >
+                  {product.collection.name}
+                </Link>
+              </>
+            )}
           </p>
           <h1 className="mt-3 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
           {product.tagline && (
@@ -161,9 +171,9 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   )
 }
 
-/** Shop page filtered by one category or collection. */
-function catalogueLink(filter: 'category' | 'collection', slug: string): string {
-  return `/products?${new URLSearchParams({ [filter]: slug })}`
+/** Shop page filtered by one category. */
+function categoryLink(slug: string): string {
+  return `/products?category=${encodeURIComponent(slug)}`
 }
 
 /** Top, heart and base notes; hidden when the product has none (e.g. design objects). */
@@ -198,7 +208,7 @@ function ProductFacts({ product }: { product: ProductDetail }) {
     {
       label: 'Category',
       value: (
-        <Link to={catalogueLink('category', product.category.slug)} className={linkClass}>
+        <Link to={categoryLink(product.category.slug)} className={linkClass}>
           {product.category.name}
         </Link>
       ),
@@ -208,7 +218,7 @@ function ProductFacts({ product }: { product: ProductDetail }) {
     facts.push({
       label: 'Collection',
       value: (
-        <Link to={catalogueLink('collection', product.collection.slug)} className={linkClass}>
+        <Link to={`/collections/${product.collection.slug}`} className={linkClass}>
           {product.collection.name}
         </Link>
       ),

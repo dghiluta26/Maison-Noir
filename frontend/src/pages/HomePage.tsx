@@ -47,10 +47,10 @@ export function HomePage() {
 
         {/* Burgundy panel: lower part of the screen on phones, right side from md up.
             Its edge fades into the picture. */}
-        <div className="absolute inset-x-0 bottom-0 flex h-[58%] items-end bg-linear-to-t from-burgundy from-85% to-burgundy/0 motion-safe:animate-slide-in-right md:inset-x-auto md:inset-y-0 md:right-0 md:h-full md:w-[54%] md:items-center lg:w-[46%] md:bg-linear-to-l md:from-80%">
+        <div className="burgundy-fade absolute inset-x-0 bottom-0 flex h-[72%] items-end [--fade-direction:to_bottom] [--fade:34%] motion-safe:animate-slide-in-right md:inset-x-auto md:inset-y-0 md:right-0 md:h-full md:w-[70%] md:items-center md:[--fade-direction:to_right] md:[--fade:42%] lg:w-[66%]">
           {/* From md up, the left padding (a % of the panel width) keeps the text on the
               solid burgundy, clear of the faded edge, at every screen width. */}
-          <div className="w-full px-6 pb-12 sm:px-10 md:pr-10 md:pb-0 md:pl-[23%] lg:pr-16 lg:pl-[30%]">
+          <div className="w-full px-6 pb-12 sm:px-10 md:pr-10 md:pb-0 md:pl-[42%] lg:pr-16 lg:pl-[44%]">
             <p className="text-sm font-semibold tracking-brand text-champagne uppercase motion-safe:animate-fade-up motion-safe:[animation-delay:700ms] sm:text-base">
               MAISON NOIR
             </p>

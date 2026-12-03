@@ -3,8 +3,8 @@ import type { CategoryListItem } from '../../types/catalog'
 
 interface CategoryNavProps {
   categories: CategoryListItem[]
-  /** Slug of the open category; empty for all products; null when neither is open. */
-  current: string | null
+  /** Slug of the open category; empty for all products. */
+  current: string
 }
 
 /** Links to the page of each category. */
