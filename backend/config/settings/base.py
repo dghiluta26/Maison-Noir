@@ -152,6 +152,8 @@ AUTH_REFRESH_COOKIE = {
 # Stripe, test mode only (spec A6). Empty = payments are not configured; the rest
 # of the store still works. A key that is not a test key is refused (apps.payments.checks).
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+# Verifies that webhook calls really come from Stripe. Empty = webhook calls are refused.
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 
 # CORS: allow the Vite dev server to call the API.
 # Credentials (cookies) are needed for the refresh cookie on /api/auth/.

@@ -9,5 +9,6 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Tests use a fake Stripe and must never reach the real one, whatever .env contains.
 STRIPE_SECRET_KEY = ""
+STRIPE_WEBHOOK_SECRET = ""
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
