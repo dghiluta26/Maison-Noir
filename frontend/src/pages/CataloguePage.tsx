@@ -1,11 +1,13 @@
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { CategoryNav } from '../components/catalog/CategoryNav'
 import { Pagination } from '../components/catalog/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { CATALOGUE_PAGE_SIZE, getCategories, getCollections, getProducts } from '../services/catalogService'
 import { isNotFound } from '../services/errors'
+import type { CategoryListItem, CollectionListItem } from '../types/catalog'
 
 /** Reads ?page= from the URL; anything that is not a whole number >= 1 means page 1. */
 function parsePage(value: string | null): number {
@@ -29,7 +31,10 @@ export function CataloguePage() {
     () => getProducts({ search, category, collection, page }),
     [search, category, collection, page],
   )
-  const selection = useSelectionInfo(category, collection)
+  // Without them, the page still works: no category links and the title "All products".
+  const lists = useAsync(() => Promise.all([getCategories(), getCollections()]), [])
+  const [categories, collections] = lists.status === 'success' ? lists.data : [[], []]
+  const selection = findSelection(categories, collections, category, collection)
 
   /** URL for one page of the current results (page 1 is left out of the URL). */
   function pageLink(target: number) {
@@ -67,6 +72,8 @@ export function CataloguePage() {
         {selection?.description && !search && (
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-espresso-soft">{selection.description}</p>
         )}
+
+        {categories.length > 0 && <CategoryNav categories={categories} current={collection ? null : category} />}
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <form role="search" onSubmit={handleSearch} className="flex w-full max-w-md">
@@ -183,17 +190,15 @@ interface SelectionInfo {
 
 /**
  * Name and description of the category or collection in the URL, for the page
- * heading. Null while loading, for an unknown slug, or when nothing is selected
- * (the page then falls back to "All products").
+ * heading. Null for an unknown slug, or when nothing is selected (the page then
+ * falls back to "All products").
  */
-function useSelectionInfo(category: string, collection: string): SelectionInfo | null {
-  const lists = useAsync(
-    () => (category || collection ? Promise.all([getCategories(), getCollections()]) : Promise.resolve(null)),
-    [category, collection],
-  )
-  if (lists.status !== 'success' || lists.data === null) return null
-
-  const [categories, collections] = lists.data
+function findSelection(
+  categories: CategoryListItem[],
+  collections: CollectionListItem[],
+  category: string,
+  collection: string,
+): SelectionInfo | null {
   if (collection) {
     const match = collections.find((item) => item.slug === collection)
     return match ? { kind: 'Collection', name: match.name, description: match.tagline || match.description } : null

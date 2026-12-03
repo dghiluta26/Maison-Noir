@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
+import { useAsync } from '../../hooks/useAsync'
 import { useAuth } from '../../hooks/useAuth'
+import { getCategories } from '../../services/catalogService'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -14,6 +16,7 @@ const ACCOUNT_LINKS = [
 
 export function Footer() {
   const { status } = useAuth()
+  const categories = useAsync(getCategories, [])
   const accountLinks = status === 'authenticated' ? ACCOUNT_LINKS : VISITOR_LINKS
 
   return (
@@ -38,6 +41,14 @@ export function Footer() {
                 All products
               </Link>
             </li>
+            {categories.status === 'success' &&
+              categories.data.map(({ slug, name }) => (
+                <li key={slug}>
+                  <Link to={`/products?category=${encodeURIComponent(slug)}`} className="hover:text-champagne">
+                    {name}
+                  </Link>
+                </li>
+              ))}
           </ul>
         </nav>
 
