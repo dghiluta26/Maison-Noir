@@ -22,8 +22,8 @@ Every function locks the order row (SELECT ... FOR UPDATE) and is idempotent: re
 a call that already took effect returns False and changes nothing.
 
 No function here talks to Stripe. Calls that need the provider are split so no lock is
-held during a network request (see `cancel_order` and docs/p3/order-lifecycle.md):
-  unpaid:  expire the Stripe session (adapter, 2.6a) -> cancel_unpaid_order
+held during a network request; `cancellation.cancel_order` (2.6) runs the steps in order:
+  unpaid:  close the PaymentIntent at Stripe (adapter, 2.6a) -> cancel_unpaid_order
   paid:    request_refund -> refund via Stripe (adapter, 2.6a) -> confirm_refund / refund_failed
 """
 from django.db import transaction
@@ -114,7 +114,7 @@ def mark_paid(order, paid_at=None):
 @transaction.atomic
 def payment_session_expired(order):
     """
-    Verified provider signal that the payment session can no longer be paid (2.5).
+    The order's payment was closed, so its PaymentIntent can no longer be paid (2.4).
     Releases the reservation; the order stays New, so the customer can try again.
     Returns the number of reservations released.
     """
@@ -165,7 +165,7 @@ def cancel_unpaid_order(order):
     """
     New -> Cancelled. Releases the stock reservation (physical stock never changed).
 
-    Call it only after the open Stripe session was expired (adapter, 2.6a), so a payment
+    Call it only after the open PaymentIntent was cancelled (adapter, 2.6a), so a payment
     can no longer arrive; if one still does, mark_paid raises PaymentForCancelledOrder.
     Returns False if the order was already cancelled.
     """
@@ -229,24 +229,3 @@ def refund_failed(order):
     order.payment_status = PaymentStatus.PAID
     order.save(update_fields=["payment_status", "updated_at"])
     return True
-
-
-def cancel_order(order):
-    """
-    Entry point for "cancel this order" (admin API 3.3), returning what happened:
-
-    - "cancelled":       a New order was cancelled and its reservation released;
-    - "refund_pending":  a Paid order now waits for its refund (2.6 sends it to Stripe);
-    - "unchanged":       already cancelled, or a refund is already in progress.
-
-    For a New order the Stripe session must be expired before this is called (2.6).
-    Raises InvalidTransition for shipped or delivered orders.
-    """
-    order.refresh_from_db()
-    if order.status == Status.CANCELLED:
-        return "unchanged"
-    if order.status == Status.NEW:
-        return "cancelled" if cancel_unpaid_order(order) else "unchanged"
-    if order.status == Status.PAID:
-        return "refund_pending" if request_refund(order) else "unchanged"
-    raise InvalidTransition(order, "cancel it")

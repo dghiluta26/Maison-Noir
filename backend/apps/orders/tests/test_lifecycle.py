@@ -173,8 +173,8 @@ def test_cancelled_order_cannot_be_shipped(new_order):
 
 
 def test_cancel_unpaid_releases_reservation_only(new_order):
-    assert lifecycle.cancel_order(new_order) == "cancelled"
-    assert lifecycle.cancel_order(new_order) == "unchanged"
+    assert lifecycle.cancel_unpaid_order(new_order) is True
+    assert lifecycle.cancel_unpaid_order(new_order) is False
 
     new_order.refresh_from_db()
     assert (new_order.status, new_order.payment_status) == (Status.CANCELLED, PaymentStatus.UNPAID)
@@ -187,8 +187,8 @@ def test_cancel_unpaid_releases_reservation_only(new_order):
 
 
 def test_cancel_paid_waits_for_refund(paid_order):
-    assert lifecycle.cancel_order(paid_order) == "refund_pending"
-    assert lifecycle.cancel_order(paid_order) == "unchanged"
+    assert lifecycle.request_refund(paid_order) is True
+    assert lifecycle.request_refund(paid_order) is False
 
     paid_order.refresh_from_db()
     assert (paid_order.status, paid_order.payment_status) == (Status.PAID, PaymentStatus.REFUND_PENDING)
@@ -230,7 +230,7 @@ def test_shipped_or_delivered_orders_cannot_be_cancelled(paid_order, final_step)
         lifecycle.mark_delivered(paid_order)
 
     with pytest.raises(lifecycle.InvalidTransition):
-        lifecycle.cancel_order(paid_order)
+        lifecycle.request_refund(paid_order)
 
     assert stock() == 6
 
