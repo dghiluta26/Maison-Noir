@@ -35,6 +35,9 @@ export interface CollectionListItem extends Collection {
   launch_year: number | null
 }
 
+export type Availability = 'in_stock' | 'out_of_stock'
+export type ProductOrdering = 'price' | '-price' | 'created_at' | '-created_at'
+
 /** Query parameters accepted by GET /api/products/. Empty values are not sent. */
 export interface ProductQuery {
   search?: string
@@ -42,6 +45,8 @@ export interface ProductQuery {
   category?: string
   /** Collection slug. */
   collection?: string
+  availability?: Availability
+  ordering?: ProductOrdering
   /** 1-based page number. */
   page?: number
   page_size?: number

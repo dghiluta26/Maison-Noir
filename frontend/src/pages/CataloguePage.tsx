@@ -1,18 +1,14 @@
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { CategoryNav } from '../components/catalog/CategoryNav'
 import { Pagination } from '../components/catalog/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
+import { SelectField } from '../components/ui/SelectField'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { CATALOGUE_PAGE_SIZE, getCategories, getProducts } from '../services/catalogService'
 import { isNotFound } from '../services/errors'
-
-/** Reads ?page= from the URL; anything that is not a whole number >= 1 means page 1. */
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  return Number.isInteger(page) && page >= 1 ? page : 1
-}
+import { AVAILABILITY_LABELS, changeFilters, ORDERING_LABELS, readFilters } from '../utils/catalogueFilters'
 
 /** Shop page; old links to a collection open the page of that collection. */
 export function CataloguePage() {
@@ -23,38 +19,36 @@ export function CataloguePage() {
 /**
  * List of products. All state lives in the URL, so results can be shared, refreshed
  * and navigated with Back / Forward:
- *   ?search=  ?category=<slug>  ?page=
+ *   ?search=  ?category=<slug>  ?availability=  ?ordering=  ?page=
  */
 function Catalogue() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const search = (searchParams.get('search') ?? '').trim()
-  const category = searchParams.get('category') ?? ''
-  const page = parsePage(searchParams.get('page'))
+  const { search, category, availability, ordering, page } = readFilters(searchParams)
 
   const products = useAsync(
-    () => getProducts({ search, category, page }),
-    [search, category, page],
+    () => getProducts({ search, category, availability, ordering, page }),
+    [search, category, availability, ordering, page],
   )
   // Without them, the page still works: no category links and the title "All products".
   const list = useAsync(getCategories, [])
   const categories = list.status === 'success' ? list.data : []
   const selection = categories.find((item) => item.slug === category)
 
-  /** URL for one page of the current results (page 1 is left out of the URL). */
-  function pageLink(target: number) {
-    const params = new URLSearchParams(searchParams)
-    if (target > 1) params.set('page', String(target))
-    else params.delete('page')
-    return { search: params.toString() }
+  function filterLink(changes: Record<string, string>) {
+    return { search: changeFilters(searchParams, changes).toString() }
   }
 
-  /** Changes or clears the search term and goes back to the first page. */
+  /** Page 1 is left out of the URL. */
+  function pageLink(target: number) {
+    return filterLink({ page: target > 1 ? String(target) : '' })
+  }
+
   function applySearch(term: string) {
-    const params = new URLSearchParams(searchParams)
-    if (term) params.set('search', term)
-    else params.delete('search')
-    params.delete('page')
-    setSearchParams(params)
+    setSearchParams(changeFilters(searchParams, { search: term }))
+  }
+
+  function handleSelect({ target }: ChangeEvent<HTMLSelectElement>) {
+    setSearchParams(changeFilters(searchParams, { [target.name]: target.value }), { preventScrollReset: true })
   }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -77,7 +71,7 @@ function Catalogue() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-espresso-soft">{selection.description}</p>
         )}
 
-        {categories.length > 0 && <CategoryNav categories={categories} current={category} />}
+        {categories.length > 0 && <CategoryNav categories={categories} current={category} categoryLink={(slug) => filterLink({ category: slug })} />}
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <form role="search" onSubmit={handleSearch} className="flex w-full max-w-md">
@@ -108,14 +102,33 @@ function Catalogue() {
           )}
         </div>
 
-        {(search || category) && (
+        <div className="mt-6 grid gap-4 sm:max-w-md sm:grid-cols-2">
+          <SelectField label="Availability" name="availability" value={availability ?? ''} onChange={handleSelect}>
+            <option value="">All products</option>
+            {Object.entries(AVAILABILITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label="Sort by" name="ordering" value={ordering ?? ''} onChange={handleSelect}>
+            <option value="">Default order</option>
+            {Object.entries(ORDERING_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+
+        {(search || category || availability || ordering) && (
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs">
             {search && (
               <button type="button" onClick={() => applySearch('')} className="eyebrow py-1 text-burgundy hover:underline">
                 Clear search
               </button>
             )}
-            {category && (
+            {(category || availability || ordering) && (
               <Link to="/products" className="eyebrow py-1 text-burgundy hover:underline">
                 View all products
               </Link>
@@ -159,6 +172,17 @@ function Catalogue() {
             <ProductGrid products={products.data.results} />
             <Pagination page={page} totalPages={totalPages} pageLink={pageLink} />
           </>
+        ) : availability ? (
+          <StatusMessage
+            title="No products match your filters"
+            action={
+              <Link to={filterLink({ availability: '' })} className="btn-outline">
+                Clear filters
+              </Link>
+            }
+          >
+            Try other filters to see more products.
+          </StatusMessage>
         ) : search ? (
           <StatusMessage
             title="No products found"

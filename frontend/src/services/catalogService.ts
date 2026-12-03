@@ -6,7 +6,8 @@
  *   GET /api/collections/       -> CollectionListItem[]
  *   GET /api/collections/{slug}/ -> CollectionListItem (404 if unknown)
  *   GET /api/products/          -> Paginated<ProductSummary>
- *                                  ?search= &category= &collection= &page= &page_size=
+ *                                  ?search= &category= &collection= &availability= &ordering=
+ *                                  &page= &page_size=
  *   GET /api/products/{slug}/   -> ProductDetail (404 if unknown or inactive)
  * Failures are raised as ApiError (see ./errors).
  */
