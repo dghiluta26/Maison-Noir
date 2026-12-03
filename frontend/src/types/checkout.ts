@@ -86,4 +86,6 @@ export interface Order extends OrderTotals {
   delivered_at: string | null
   cancelled_at: string | null
   refunds: OrderRefund[]
+  /** Until the order is shipped; a paid order is then refunded in full. */
+  can_cancel: boolean
 }

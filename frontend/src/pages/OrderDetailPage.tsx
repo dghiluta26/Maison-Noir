@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { CancelOrder } from '../components/account/CancelOrder'
 import { OrderAddress, OrderItemList, OrderStatusBadge, OrderTimeline, RefundInfo } from '../components/account/OrderParts'
 import { TotalsList } from '../components/checkout/CheckoutParts'
 import { StatusMessage } from '../components/ui/StatusMessage'
@@ -58,10 +59,13 @@ export function OrderDetailPage() {
     )
   }
 
-  return <OrderDetail order={order.data} />
+  return <OrderDetail key={order.data.number} loaded={order.data} />
 }
 
-function OrderDetail({ order }: { order: Order }) {
+function OrderDetail({ loaded }: { loaded: Order }) {
+  // Replaced when the customer cancels the order.
+  const [order, setOrder] = useState(loaded)
+
   return (
     <div className="page-container py-8 sm:py-12">
       <title>{`Order ${order.number} — MAISON NOIR`}</title>
@@ -100,6 +104,10 @@ function OrderDetail({ order }: { order: Order }) {
           </Link>
         )}
       </header>
+
+      <div className="mt-8">
+        <CancelOrder order={order} onChange={setOrder} />
+      </div>
 
       <div className="mt-10">
         <OrderTimeline order={order} />
