@@ -158,6 +158,20 @@ def test_retry_works_when_the_order_holds_the_last_units(customer, perfume, addr
     assert (second, created) == (first, False)
 
 
+def test_changed_bag_can_use_units_of_the_own_unpaid_order(customer, perfume, address, standard):
+    Product.objects.filter(pk=perfume.pk).update(stock_quantity=2)
+    fill_cart(customer, (perfume, 2))
+    first, _ = checkout.create_order(customer, address.pk, standard.pk)
+    reserve_for_order(first)
+    fill_cart(customer, (perfume, 1))
+
+    assert checkout.quote(customer, standard.pk).subtotal == Decimal("300.00")
+    second, created = checkout.create_order(customer, address.pk, standard.pk)
+
+    assert created is True
+    assert second != first
+
+
 @pytest.mark.parametrize("change", ["quantity", "price", "delivery", "address", "cancelled", "paid"])
 def test_changed_checkout_creates_a_new_order(customer, perfume, address, standard, express, change):
     fill_cart(customer, (perfume, 1))
