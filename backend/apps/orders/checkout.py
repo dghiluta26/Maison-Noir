@@ -7,7 +7,7 @@ chosen address and delivery method.
 
 A created order is New / Unpaid. The cart is kept (it is cleared only after a
 confirmed payment, 2.5) and no stock is reserved here: the payment step calls
-inventory.reserve_for_order before it opens the Stripe session (2.4).
+inventory.reserve_for_order before it opens the Stripe PaymentIntent (2.4).
 """
 from dataclasses import dataclass
 from decimal import Decimal

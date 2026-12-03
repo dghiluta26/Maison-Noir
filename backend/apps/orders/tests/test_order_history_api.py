@@ -89,3 +89,28 @@ def test_query_count_does_not_grow_with_orders(client, make_order, catalogue, dj
         response = client.get(ORDERS)
 
     assert len(response.json()) == 5
+
+
+def test_own_order_detail(client, make_order, catalogue):
+    order = make_order()
+    add_line(order)
+
+    response = client.get(f"/api/orders/{order.number}/")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert (data["number"], data["status"], data["payment_status"]) == (order.number, "new", "unpaid")
+    assert len(data["items"]) == 1
+
+
+def test_another_customers_order_and_an_unknown_one_are_not_found(client, make_order):
+    other = User.objects.create_user(
+        email="radu@example.com", password="Parfum-de-nuit-26", first_name="Radu", last_name="M"
+    )
+
+    assert client.get(f"/api/orders/{make_order(user=other).number}/").status_code == 404
+    assert client.get("/api/orders/MN-UNKNOWN/").status_code == 404
+
+
+def test_order_detail_requires_login(make_order):
+    assert APIClient().get(f"/api/orders/{make_order().number}/").status_code == 401

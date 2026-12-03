@@ -17,7 +17,7 @@ export interface DeliveryMethod {
   free_shipping_threshold: string | null
 }
 
-interface OrderTotals {
+export interface OrderTotals {
   subtotal: string
   discount_total: string
   delivery_cost: string

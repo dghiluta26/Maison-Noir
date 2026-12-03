@@ -7,15 +7,20 @@ reserves stock: availability is checked against
 
     available = physical stock - active reservations   (apps.inventory)
 
-and the real reservation happens at checkout (2.3/2.4).
+and the real reservation happens at checkout (2.3/2.4). Units held by the customer's
+own unpaid orders still count as available to them: the bag is kept until payment,
+so those are usually the same units, and they are released when another order is paid.
 """
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
+from django.db.models import Sum
 
 from apps.catalog.models import Product
-from apps.inventory.services import available_quantities
+from apps.inventory.models import StockReservation
+from apps.inventory.services import available_quantities, reserved_quantities
+from apps.orders.models import Order
 
 from .models import Cart, CartItem
 
@@ -168,10 +173,28 @@ def _locked_cart(user):
     return Cart.objects.select_for_update().get(user=user)
 
 
-def _check_quantity(product, quantity):
+def available_to(user, product_ids):
+    """{product_id: units this customer can buy} = physical stock minus what others have reserved."""
+    product_ids = list(product_ids)
+    own = dict(
+        StockReservation.objects.filter(
+            product_id__in=product_ids,
+            status=StockReservation.Status.ACTIVE,
+            order__user=user,
+            order__status=Order.Status.NEW,
+        )
+        .values_list("product_id")
+        .annotate(total=Sum("quantity"))
+    )
+    reserved = reserved_quantities(product_ids)
+    stock = dict(Product.objects.filter(pk__in=product_ids).values_list("pk", "stock_quantity"))
+    return {pk: max(0, units - reserved.get(pk, 0) + own.get(pk, 0)) for pk, units in stock.items()}
+
+
+def _check_quantity(user, product, quantity):
     if quantity > MAX_LINE_QUANTITY:
         raise LineQuantityTooHigh()
-    available = available_quantities([product.pk]).get(product.pk, 0)
+    available = available_to(user, [product.pk]).get(product.pk, 0)
     if quantity > available:
         raise QuantityExceedsStock(product, quantity, available)
 
@@ -211,7 +234,7 @@ def get_cart(user):
         .select_related("product__category", "product__collection")
         .prefetch_related("product__images")
     )
-    available = available_quantities([item.product_id for item in items])
+    available = available_to(user, [item.product_id for item in items])
     lines = [
         CartLine(product=item.product, quantity=item.quantity, available=available.get(item.product_id, 0), item_id=item.pk)
         for item in items
@@ -226,7 +249,7 @@ def add_item(user, product_id, quantity):
     cart = _locked_cart(user)
     item = cart.items.filter(product=product).first()
     new_quantity = quantity + (item.quantity if item else 0)
-    _check_quantity(product, new_quantity)
+    _check_quantity(user, product, new_quantity)
     if item:
         item.quantity = new_quantity
         item.save(update_fields=["quantity", "updated_at"])
@@ -241,7 +264,7 @@ def set_quantity(user, item_id, quantity):
     item = cart.items.select_related("product").get(pk=item_id)
     if not item.product.is_active:
         raise ProductUnavailable(item.product_id)
-    _check_quantity(item.product, quantity)
+    _check_quantity(user, item.product, quantity)
     item.quantity = quantity
     item.save(update_fields=["quantity", "updated_at"])
 
@@ -269,7 +292,7 @@ def merge_guest_cart(user, merge_id, items):
 
     wanted = normalise_items(items)
     products = {p.pk: p for p in _products(wanted) if p.is_active}
-    available = available_quantities(list(products))
+    available = available_to(user, products)
     existing = {item.product_id: item for item in cart.items.all()}
     adjustments = []
 

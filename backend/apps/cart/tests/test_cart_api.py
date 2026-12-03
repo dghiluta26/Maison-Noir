@@ -10,6 +10,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.cart.models import CartItem
 from apps.catalog.models import Product
 from apps.inventory.services import reserve_for_order
+from apps.orders import lifecycle
 from apps.orders.models import OrderItem
 from apps.users.models import User
 
@@ -249,6 +250,57 @@ def test_cart_is_saved_between_sessions(customer, catalogue):
     body = client_for(customer).get(CART).json()  # new token, as after logging in again
 
     assert line_for(body, perfume)["quantity"] == 2
+
+
+def reserve(order, prod, quantity):
+    OrderItem.objects.create(
+        order=order, product=prod, product_name=prod.name, sku=prod.sku,
+        unit_price=prod.price, quantity=quantity, line_total=prod.price * quantity,
+    )
+    reserve_for_order(order)
+    return order
+
+
+def test_own_unpaid_order_does_not_block_the_bag(customer, catalogue, make_order):
+    perfume = product("MN-AH-P", stock=2)
+    client = client_for(customer)
+    client.post(ITEMS, item(perfume, 2), format="json")
+    reserve(make_order(), perfume, 2)
+
+    body = client.get(CART).json()
+
+    line = line_for(body, perfume)
+    assert (line["available"], line["status"]) == (2, "ok")
+    assert client.patch(f"{ITEMS}{line['id']}/", {"quantity": 1}, format="json").status_code == 200
+    assert client.post(ITEMS, item(perfume, 1), format="json").status_code == 201
+    assert client.post(ITEMS, item(perfume, 1), format="json").status_code == 409
+
+
+def test_merge_counts_own_unpaid_order_as_available(customer, catalogue, make_order):
+    perfume = product("MN-AH-P", stock=2)
+    reserve(make_order(), perfume, 2)
+
+    body = merge(client_for(customer), [item(perfume, 2)]).json()
+
+    assert body["merge"]["adjustments"] == []
+    assert line_for(body, perfume)["quantity"] == 2
+
+
+def test_another_customers_unpaid_order_still_blocks_the_bag(customer, radu, catalogue, make_order):
+    perfume = product("MN-AH-P", stock=3)
+    reserve(make_order(user=radu), perfume, 2)
+    reserve(make_order(), perfume, 1)
+    client = client_for(customer)
+
+    assert client.post(ITEMS, item(perfume, 2), format="json").status_code == 409
+    assert client.post(ITEMS, item(perfume, 1), format="json").status_code == 201
+
+
+def test_units_of_an_own_paid_order_are_not_available(customer, catalogue, make_order):
+    perfume = product("MN-AH-P", stock=2)
+    lifecycle.mark_paid(reserve(make_order(), perfume, 2))
+
+    assert client_for(customer).post(ITEMS, item(perfume, 1), format="json").status_code == 409
 
 
 def test_deactivated_product_stays_visible_but_blocks_checkout(customer, catalogue):

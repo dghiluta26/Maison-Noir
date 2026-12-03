@@ -149,6 +149,10 @@ AUTH_REFRESH_COOKIE = {
     "secure": env.bool("AUTH_COOKIE_SECURE", default=False),
 }
 
+# Stripe, test mode only (spec A6). Empty = payments are not configured; the rest
+# of the store still works. A key that is not a test key is refused (apps.payments.checks).
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+
 # CORS: allow the Vite dev server to call the API.
 # Credentials (cookies) are needed for the refresh cookie on /api/auth/.
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])

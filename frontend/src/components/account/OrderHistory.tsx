@@ -70,6 +70,11 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean 
       </summary>
 
       <div className="border-t border-line px-5 py-5 sm:px-6">
+        {order.status === 'new' && order.payment_status === 'unpaid' && (
+          <Link to={`/checkout/payment/${order.number}`} className="btn-primary mb-6 w-full sm:w-auto">
+            Pay now
+          </Link>
+        )}
         <p className="text-xs text-espresso-soft sm:hidden">Placed {orderDate.format(new Date(order.created_at))}</p>
 
         <ul className="divide-y divide-line">

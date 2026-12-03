@@ -1,7 +1,7 @@
 """
 Payments (ER: PAYMENTS, WEBHOOK_EVENTS; spec A6).
 
-One Payment row per Stripe Checkout attempt for an order. The order only
+One Payment row per Stripe PaymentIntent of an order. The order only
 becomes Paid when a verified Stripe webhook confirms it (task 2.5, Alexia);
 the browser redirect never changes payment state. Refunds are tracked
 separately from the payment outcome (tasks 2.6/2.6a).
@@ -16,7 +16,7 @@ from apps.orders.models import Order
 
 class Payment(models.Model):
     class Status(models.TextChoices):
-        PENDING = "pending", "Pending"  # session created, customer has not paid yet
+        PENDING = "pending", "Pending"  # intent opened, customer has not paid yet
         SUCCEEDED = "succeeded", "Succeeded"
         FAILED = "failed", "Failed"
         EXPIRED = "expired", "Expired"  # Checkout session expired or was expired by us
