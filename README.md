@@ -6,7 +6,7 @@ MAISON NOIR is a premium e-commerce project developed for the **E-Commerce Semes
 
 The application represents a curated fragrance and lifestyle store inspired by Parisian luxury. The catalogue contains **32 products** across personal fragrances, scented candles, reed diffusers, design objects and limited gift sets.
 
-The platform will support the complete online shopping flow: product browsing, search, shopping cart, user accounts, checkout, sandbox payments, stock management, order history and a custom administration panel.
+The platform supports the complete online shopping flow: product browsing, search, shopping cart, user accounts, checkout, sandbox payments, stock management, order history and a custom administration panel.
 
 ---
 
@@ -54,10 +54,10 @@ Primary responsibilities:
 | Database | PostgreSQL |
 | ORM | Django ORM |
 | Payments | Stripe Test Mode |
-| Email Testing | Mailtrap |
+| Email Testing | Mailtrap (planned, B6) |
 | Backend Testing | pytest + pytest-django |
-| Frontend Testing | Vitest + React Testing Library |
-| End-to-End Testing | Playwright |
+| Frontend Checks | TypeScript + oxlint |
+| Frontend and End-to-End Testing | Vitest, React Testing Library and Playwright (planned) |
 | Local Environment | Docker Compose |
 | Version Control | GitHub |
 
@@ -67,7 +67,7 @@ The administration panel is custom built in React (`/admin`) and connected to se
 
 ## Project Scope
 
-The store will include:
+The store includes:
 
 - product catalogue with category pages
 - product detail pages
@@ -129,14 +129,32 @@ Main product categories:
 maison-noir/
 ├── backend/             # Django + Django REST Framework API
 ├── frontend/            # React + TypeScript storefront (Vite)
-├── docs/
-│   ├── api/             # API contract and JSON examples
-│   ├── diagrams/        # ERD and architecture diagrams
-│   └── p2/              # Presentation 2 specification and decisions
 ├── docker-compose.yml   # Local PostgreSQL service
 ├── .env.example         # Template for local environment variables
 └── README.md
 ```
+
+---
+
+## Quick Start
+
+For a project that is already installed (first time: follow [Local Setup](#local-setup)). Keep commands 2 to 5 running, each in its own terminal, from the project folder:
+
+```powershell
+docker compose up -d --wait db
+backend\.venv\Scripts\python backend\manage.py runserver
+npm --prefix frontend run dev
+stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,refund.updated,refund.failed --forward-to localhost:8000/api/payments/webhook/
+backend\.venv\Scripts\python backend\manage.py close_overdue_payments --every 5
+```
+
+On macOS / Linux, use `backend/.venv/bin/python backend/manage.py` instead. Commands 4 and 5 are only needed for payments.
+
+| Address | What it is |
+|---|---|
+| http://localhost:5173 | Store |
+| http://localhost:5173/admin | Administration panel (role `admin`) |
+| http://localhost:8000/api/health/ | API health check |
 
 ---
 
@@ -215,7 +233,7 @@ The command is safe to run repeatedly: it only creates what is missing (matched 
 
 To restore the original seed values on a **disposable demo database only**, run `python manage.py seed_catalogue --reset` (it asks you to type `reset` to confirm; add `--no-input` to skip the question).
 
-Optionally, create an admin account for the Django admin at http://localhost:8000/admin/ (you will be asked for email, first name, last name and password):
+Optionally, create an admin account for the administration panel and for the Django admin at http://localhost:8000/admin/ (you will be asked for email, first name, last name and password):
 
 ```bash
 python manage.py createsuperuser
@@ -223,7 +241,7 @@ python manage.py createsuperuser
 
 Users log in with their **email address**. Every account has a role: `customer` (default for new accounts) or `admin` (given automatically to superusers).
 
-The authentication API (`/api/auth/register/`, `login/`, `refresh/`, `logout/`, `me/`) uses JWT: a short-lived access token in the response body and the refresh token in an httpOnly cookie. See `docs/api/auth.md`.
+The authentication API (`/api/auth/register/`, `login/`, `refresh/`, `logout/`, `me/`) uses JWT: a short-lived access token in the response body and the refresh token in an httpOnly cookie. The code is in `backend/apps/users/`.
 
 Start the API:
 
@@ -286,9 +304,9 @@ frontend/src/
 └── main.tsx      # application entry point
 ```
 
-> Catalogue data is loaded from the Django REST API at `VITE_API_BASE_URL` (root `.env`) through `src/services/catalogService.ts`, which uses the shared request helper in `src/services/apiClient.ts`. Pages never call `fetch` directly. See `docs/api/catalogue.md` for the API contract.
+> Catalogue data is loaded from the Django REST API at `VITE_API_BASE_URL` (root `.env`) through `src/services/catalogService.ts`, which uses the shared request helper in `src/services/apiClient.ts`. Pages never call `fetch` directly. The routes of the API are in `backend/config/urls.py`.
 
-> Authentication (sign in, register, sign out, `/account`) uses the live auth API through `src/services/authService.ts`; see `docs/api/auth.md` for the contract. The access token is kept in memory only and the refresh token in an httpOnly cookie, so the session survives a page reload. Requests that need a logged-in user go through `authRequest()`, which refreshes the access token once on `401` and retries. Pages that need a logged-in user are wrapped in `<RequireAuth>` (see `src/router.tsx`).
+> Authentication (sign in, register, sign out, `/account`) uses the live auth API through `src/services/authService.ts`. The access token is kept in memory only and the refresh token in an httpOnly cookie, so the session survives a page reload. Requests that need a logged-in user go through `authRequest()`, which refreshes the access token once on `401` and retries. Pages that need a logged-in user are wrapped in `<RequireAuth>` (see `src/router.tsx`).
 >
 > Open the app at **http://localhost:5173**, not `127.0.0.1`: the refresh cookie only works when the frontend and the API are both on `localhost`. To test the admin role, create an account with `python manage.py createsuperuser` and sign in on the same page: the administration panel is at http://localhost:5173/admin.
 
@@ -332,27 +350,27 @@ Status values:
 
 | No. | Task | Assigned to | Status |
 |---:|---|---|---|
-| A1 | Product catalogue: paginated product list (at most 24 products per page), a page for each category, and a product page with name, description, price, images and availability | Alexia | In progress: product page and product list done; missing category pages and 24-per-page pagination |
-| A2 | Basic search: text search on product names with correct results and a clear message when nothing is found | Denis | In progress: backend search (`?search=`) done; missing the search box and "no results" message in the storefront |
+| A1 | Product catalogue: paginated product list (at most 24 products per page), a page for each category, and a product page with name, description, price, images and availability | Alexia | Done: shop page with 24 products per page, category pages linked from the shop and the footer, product pages |
+| A2 | Basic search: text search on product names with correct results and a clear message when nothing is found | Denis | Done: search box in the shop, backend search (`?search=`) and a "no products found" message |
 | A3 | Shopping cart: add, update and remove products; total recalculated on the server; quantities above stock rejected; an authenticated user's cart persists after logout | Alexia | Done: guest bag and saved cart, totals and stock limits checked on the server |
-| A4 | User accounts: registration, login and logout, passwords stored with bcrypt or Argon2, at least one saved delivery address | Denis | In progress: registration, login, logout and Argon2 done; missing saved delivery address |
+| A4 | User accounts: registration, login and logout, passwords stored with bcrypt or Argon2, at least one saved delivery address | Denis | Done: registration, login, logout, Argon2 passwords and saved delivery addresses |
 | A5 | Checkout: address, delivery method (at least two, with different costs), order summary and payment; confirmation page with the order number | Alexia | Done: address, two delivery methods, order summary, payment and confirmation page |
 | A6 | Sandbox payment: an order becomes Paid only on the payment processor's confirmation (Stripe webhook), not the browser redirect; a failed payment leaves it Unpaid | Alexia | Done: Stripe test payments confirmed by a signed webhook; declined cards, late payments and refunds handled |
-| A7 | Stock management: stock decreases when payment is confirmed and is restored when an order is cancelled; two customers cannot buy the last unit at the same time | Denis | Planned |
+| A7 | Stock management: stock decreases when payment is confirmed and is restored when an order is cancelled; two customers cannot buy the last unit at the same time | Denis | Done: stock is reserved at checkout, decreases when the payment is confirmed and is restored on cancellation; tested with simultaneous purchases |
 | A8 | Order history: customers see their orders with date, products, total and status | Alexia | Done: order list, order details with a status timeline, refunds page; customers can cancel an order until it is shipped |
 | A9 | Administration panel: separate admin role; product and category CRUD with image upload; order list filterable by status with transitions New → Paid → Shipped → Delivered, or Cancelled | Denis | Done: React admin panel for orders (filters, status changes, refunds), products, categories and collections (with image upload) and customers (read-only) |
-| A10 | Basic security: server-side validation, CSRF protection, ORM or parameterised queries; admin pages and API endpoints blocked on the server for regular users | Denis | In progress: validation, ORM and server-side admin blocking (403) done; to be extended to every new endpoint |
-| A11 | Responsive design: all customer-facing pages usable on a 360 px wide screen | Alexia | In progress: current pages are mobile-first; to be checked for every new page |
-| A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | In progress: 107 backend tests run with `pytest`; missing cart, total and payment tests |
+| A10 | Basic security: server-side validation, CSRF protection, ORM or parameterised queries; admin pages and API endpoints blocked on the server for regular users | Denis | Done: server-side validation, ORM, CSRF middleware and SameSite refresh cookie; admin API returns 401 to visitors and 403 to customers |
+| A11 | Responsive design: all customer-facing pages usable on a 360 px wide screen | Alexia | Done: customer pages checked from 320 px to 1280 px |
+| A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | Done: 558 backend tests run with `pytest`, including cart, totals and payment confirmation |
 
 ### Bonus features (B1–B7)
 
 | No. | Task | Points | Assigned to | Status |
 |---:|---|---|---|---|
-| B1 | Filtered search: combinable filters by category, price range and availability, sorting by price and date added, filters kept in the URL | 5 | Not assigned | Planned |
+| B1 | Filtered search: combinable filters by category, price range and availability, sorting by price and date added, filters kept in the URL | 5 | Not assigned | In progress: search and category pages with the state in the URL; missing price and availability filters and sorting |
 | B2 | Recommendations: "Similar products" or "Frequently bought together", computed from data (category, attributes or orders) | 4 | Not assigned | Planned |
 | B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Not assigned | Planned |
-| B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Not assigned | Planned |
+| B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | In progress: dashboard with daily sales, top 5 products and average order for 7, 30 or 90 days; missing the statistics API and a custom interval |
 | B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Not assigned | Planned |
 | B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Not assigned | Planned |
 | B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Not assigned | In progress: account page design with sample favourites; missing the wishlist API |
