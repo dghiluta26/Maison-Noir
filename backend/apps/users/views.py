@@ -8,11 +8,13 @@ POST /api/auth/logout/     blacklists the refresh token         -> 204, cookie d
 GET  /api/auth/me/         Authorization: Bearer <access>       -> 200 user
 
 The refresh token is never put in a JSON body; it only travels in the
-httpOnly cookie configured by settings.AUTH_REFRESH_COOKIE.
+httpOnly cookie configured by settings.AUTH_REFRESH_COOKIE. The endpoints that use
+it accept only requests from the store's own origins (403 otherwise) and JSON bodies.
 """
 from django.conf import settings
 from django.contrib.auth.models import update_last_login
 from rest_framework import status
+from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,6 +23,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import User
+from .origin import check_origin
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
 
 INVALID_CREDENTIALS = "Invalid email or password."
@@ -69,10 +72,15 @@ def _session_expired():
 
 
 class PublicAuthView(APIView):
-    """Auth entry points: open to everyone and ignore any Authorization header."""
+    """Auth entry points: open to everyone and ignore any Authorization header, but protected against CSRF."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    parser_classes = [JSONParser]  # an HTML form on another website cannot send JSON
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        check_origin(request)
 
 
 class RegisterView(PublicAuthView):
