@@ -10,6 +10,7 @@ from apps.catalog.serializers import ProductSummarySerializer
 from apps.delivery.serializers import DeliveryMethodSerializer
 from apps.payments.models import Payment
 
+from . import lifecycle
 from .models import Order, OrderItem
 
 
@@ -88,6 +89,7 @@ class CustomerOrderSerializer(OrderSerializer):
     """The customer's own order, with the dates of its timeline and its refunds."""
 
     refunds = serializers.SerializerMethodField()
+    can_cancel = serializers.SerializerMethodField()
 
     class Meta(OrderSerializer.Meta):
         fields = [
@@ -97,8 +99,13 @@ class CustomerOrderSerializer(OrderSerializer):
             "delivered_at",
             "cancelled_at",
             "refunds",
+            "can_cancel",
         ]
         read_only_fields = fields
+
+    def get_can_cancel(self, order):
+        """Until the order is shipped; a paid order is then refunded in full."""
+        return Order.Status.CANCELLED in lifecycle.allowed_transitions(order)
 
     def get_refunds(self, order):
         # Read from the payments: a late payment is refunded while its order stays unpaid.

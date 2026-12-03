@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { OrderHistory, OrderStatusBadge } from '../components/account/OrderHistory'
+import { OrderHistory } from '../components/account/OrderHistory'
+import { OrderStatusBadge } from '../components/account/OrderParts'
 import { SavedAddresses } from '../components/account/SavedAddresses'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { StatusMessage } from '../components/ui/StatusMessage'
@@ -216,7 +217,7 @@ function ProfilePanel(props: { user: User; favourites: ProductSummary[] | null; 
         >
           {lastOrder && (
             <span className="flex items-center gap-2">
-              Latest: {lastOrder.number} <OrderStatusBadge status={lastOrder.status} />
+              Latest: {lastOrder.number} <OrderStatusBadge order={lastOrder} />
             </span>
           )}
         </SummaryCard>
