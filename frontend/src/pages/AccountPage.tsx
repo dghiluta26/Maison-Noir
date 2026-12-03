@@ -184,13 +184,20 @@ function AccountHeader({ user, onSignOut }: { user: User; onSignOut: () => void 
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="btn self-start border border-champagne/60 text-ivory hover:bg-champagne hover:text-espresso sm:self-center"
-        >
-          Sign out
-        </button>
+        <div className="flex flex-wrap gap-3">
+          {user.role === 'admin' && (
+            <Link to="/admin" className="btn bg-champagne text-espresso hover:bg-ivory">
+              Administration
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="btn border border-champagne/60 text-ivory hover:bg-champagne hover:text-espresso"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
     </section>
   )

@@ -1,7 +1,10 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import { AdminLayout } from './components/admin/AdminLayout'
+import { RequireAdmin } from './components/auth/RequireAdmin'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { Layout } from './components/layout/Layout'
 import { AccountPage } from './pages/AccountPage'
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { ConfirmationPage } from './pages/ConfirmationPage'
@@ -44,6 +47,26 @@ export const router = createBrowserRouter([
         ],
       },
       { path: '*', Component: NotFoundPage },
+    ],
+  },
+  {
+    // Administration: its own layout, only for administrators.
+    path: '/admin',
+    Component: RequireAuth,
+    ErrorBoundary: RouteErrorPage,
+    children: [
+      {
+        Component: RequireAdmin,
+        children: [
+          {
+            Component: AdminLayout,
+            children: [
+              { index: true, Component: AdminDashboardPage },
+              { path: '*', Component: NotFoundPage },
+            ],
+          },
+        ],
+      },
     ],
   },
 ])
