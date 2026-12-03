@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { AdminError, AdminLoading } from '../../components/admin/AdminStates'
 import { ProductForm } from '../../components/admin/ProductForm'
 import { ProductImages } from '../../components/admin/ProductImages'
@@ -33,6 +33,7 @@ async function loadChoices(): Promise<Choices> {
 /** Form for a new product; its images are added on the next page. */
 export function AdminNewProductPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const choices = useAsync(loadChoices, [])
 
   if (choices.status === 'loading') return <AdminLoading label="Loading the form…" />
@@ -51,6 +52,7 @@ export function AdminNewProductPage() {
         <Panel title="Details">
           <ProductForm
             {...choices.data}
+            preset={{ category: params.get('category') ?? '', collection: params.get('collection') ?? '' }}
             onSubmit={async (payload) => {
               const product = await createProduct(payload)
               navigate(`/admin/products/${product.slug}`, { replace: true, state: { created: true } })

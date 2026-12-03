@@ -1,10 +1,13 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AdminLayout } from './components/admin/AdminLayout'
+import { CATEGORIES, COLLECTIONS } from './components/admin/groupKinds'
 import { RequireAdmin } from './components/auth/RequireAdmin'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { Layout } from './components/layout/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminGroupPage, AdminNewGroupPage } from './pages/admin/AdminGroupPage'
+import { AdminGroupsPage } from './pages/admin/AdminGroupsPage'
 import { AdminOrderPage } from './pages/admin/AdminOrderPage'
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
 import { AdminNewProductPage, AdminProductPage } from './pages/admin/AdminProductPage'
@@ -71,6 +74,12 @@ export const router = createBrowserRouter([
               { path: 'products', Component: AdminProductsPage },
               { path: 'products/new', Component: AdminNewProductPage },
               { path: 'products/:slug', Component: AdminProductPage },
+              { path: 'categories', element: <AdminGroupsPage key="categories" kind={CATEGORIES} /> },
+              { path: 'categories/new', element: <AdminNewGroupPage key="categories" kind={CATEGORIES} /> },
+              { path: 'categories/:slug', element: <AdminGroupPage key="categories" kind={CATEGORIES} /> },
+              { path: 'collections', element: <AdminGroupsPage key="collections" kind={COLLECTIONS} /> },
+              { path: 'collections/new', element: <AdminNewGroupPage key="collections" kind={COLLECTIONS} /> },
+              { path: 'collections/:slug', element: <AdminGroupPage key="collections" kind={COLLECTIONS} /> },
               { path: '*', Component: NotFoundPage },
             ],
           },

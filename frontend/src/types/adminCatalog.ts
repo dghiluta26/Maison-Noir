@@ -52,3 +52,15 @@ export interface AdminCollection extends AdminCategory {
   image: string | null
   launch_year: number | null
 }
+
+export interface CategoryPayload {
+  name: string
+  description: string
+  sort_order: number
+}
+
+export interface CollectionPayload extends CategoryPayload {
+  tagline: string
+  story: string
+  launch_year: number | null
+}

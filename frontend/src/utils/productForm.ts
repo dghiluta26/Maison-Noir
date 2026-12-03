@@ -71,5 +71,8 @@ export function formFeedback<Field extends string>(
   if (error instanceof ApiError && [403, 404, 409].includes(error.status)) {
     return { fields: {}, message: error.message }
   }
-  return toFormFeedback<Field>(error)
+  const { fields, message } = toFormFeedback<string>(error)
+  // The web address (slug) is made from the name, so its error belongs to the name field.
+  if (fields.slug) fields.name ??= 'This name is already used. Please choose another one.'
+  return { fields: fields as FormErrors<Field>, message }
 }

@@ -7,12 +7,13 @@ import {
 } from '../../services/adminCatalogService'
 import type { AdminProduct } from '../../types/adminCatalog'
 import type { ProductImage } from '../../types/catalog'
-import { IMAGE_TYPES, imageProblem } from '../../utils/imageUpload'
+import { imageProblem } from '../../utils/imageUpload'
 import { formFeedback } from '../../utils/productForm'
 import { FormAlert } from '../auth/AuthCard'
 import { ProductImageFrame } from '../catalog/ProductImageFrame'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { FormField } from '../ui/FormField'
+import { ImageFileField } from '../ui/ImageFileField'
 
 interface ProductImagesProps {
   product: AdminProduct
@@ -104,19 +105,7 @@ export function ProductImages({ product, onChange }: ProductImagesProps) {
       )}
 
       <form noValidate onSubmit={handleUpload} className="mt-6 space-y-4 border-t border-line pt-6">
-        <div>
-          <label htmlFor="product-image" className="eyebrow">
-            New image
-          </label>
-          <input
-            id="product-image"
-            name="image"
-            type="file"
-            accept={IMAGE_TYPES}
-            className="mt-2 block w-full text-sm file:mr-4 file:cursor-pointer file:border file:border-solid file:border-espresso file:bg-transparent file:px-4 file:py-2 file:text-xs file:font-semibold"
-          />
-          <p className="mt-1.5 text-xs text-espresso-soft">JPEG, PNG or WebP, at most 5 MB.</p>
-        </div>
+        <ImageFileField id="product-image" label="New image" />
         <FormField
           id="product-alt"
           name="alt_text"

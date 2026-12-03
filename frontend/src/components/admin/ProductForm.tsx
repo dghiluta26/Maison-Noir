@@ -17,6 +17,8 @@ import { TextAreaField } from '../ui/TextAreaField'
 interface ProductFormProps {
   /** Product being edited; omit it to add a new one. */
   product?: AdminProduct
+  /** Category or collection (slug) chosen in advance for a new product. */
+  preset?: { category?: string; collection?: string }
   categories: AdminCategory[]
   collections: AdminCollection[]
   /** Adds the product (all fields) or saves the edited fields. A rejected ApiError is shown in the form. */
@@ -39,8 +41,8 @@ const DETAILS: { name: TextField; label: string; maxLength?: number; long?: bool
   { name: 'ritual', label: 'Ritual', long: true },
 ]
 
-export function ProductForm({ product, categories, collections, onSubmit }: ProductFormProps) {
-  const [initial, setInitial] = useState(() => toProductValues(product))
+export function ProductForm({ product, preset, categories, collections, onSubmit }: ProductFormProps) {
+  const [initial, setInitial] = useState(() => ({ ...toProductValues(product), ...preset }))
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<FormErrors<ProductField>>({})
   const [formError, setFormError] = useState<string | null>(null)
