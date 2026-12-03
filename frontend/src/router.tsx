@@ -7,6 +7,8 @@ import { AccountPage } from './pages/AccountPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { AdminOrderPage } from './pages/admin/AdminOrderPage'
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
+import { AdminNewProductPage, AdminProductPage } from './pages/admin/AdminProductPage'
+import { AdminProductsPage } from './pages/admin/AdminProductsPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { ConfirmationPage } from './pages/ConfirmationPage'
@@ -66,6 +68,9 @@ export const router = createBrowserRouter([
               { index: true, Component: AdminDashboardPage },
               { path: 'orders', Component: AdminOrdersPage },
               { path: 'orders/:number', Component: AdminOrderPage },
+              { path: 'products', Component: AdminProductsPage },
+              { path: 'products/new', Component: AdminNewProductPage },
+              { path: 'products/:slug', Component: AdminProductPage },
               { path: '*', Component: NotFoundPage },
             ],
           },
