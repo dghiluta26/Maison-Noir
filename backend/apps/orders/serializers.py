@@ -8,6 +8,7 @@ from apps.cart.serializers import cart_data
 from apps.cart.services import PricedCart
 from apps.catalog.serializers import ProductSummarySerializer
 from apps.delivery.serializers import DeliveryMethodSerializer
+from apps.payments.models import Payment
 
 from .models import Order, OrderItem
 
@@ -70,6 +71,42 @@ class OrderSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+
+class OrderRefundSerializer(serializers.ModelSerializer):
+    """Refund of one payment, without Stripe's ids."""
+
+    status = serializers.CharField(source="refund_status", read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = ["id", "amount", "currency", "status", "paid_at", "refunded_at"]
+        read_only_fields = fields
+
+
+class CustomerOrderSerializer(OrderSerializer):
+    """The customer's own order, with the dates of its timeline and its refunds."""
+
+    refunds = serializers.SerializerMethodField()
+
+    class Meta(OrderSerializer.Meta):
+        fields = [
+            *OrderSerializer.Meta.fields,
+            "paid_at",
+            "shipped_at",
+            "delivered_at",
+            "cancelled_at",
+            "refunds",
+        ]
+        read_only_fields = fields
+
+    def get_refunds(self, order):
+        # Read from the payments: a late payment is refunded while its order stays unpaid.
+        # Filtered here, because the payments are already loaded for the whole list.
+        payments = [
+            payment for payment in order.payments.all() if payment.refund_status != Payment.RefundStatus.NONE
+        ]
+        return OrderRefundSerializer(payments, many=True).data
 
 
 def quote_data(quote, request):

@@ -4,7 +4,7 @@ Order API (spec A5).
 POST /api/orders/quote/   totals of the customer's cart with a delivery method
 POST /api/orders/         creates a New / Unpaid order from the customer's cart
 GET  /api/orders/         the customer's own orders, newest first
-GET  /api/orders/{number}/   one own order (confirmation page); 404 for another customer's order
+GET  /api/orders/{number}/   one own order; 404 for another customer's order
 
 Logged-in customers only, always on their own cart and addresses. Creating an
 order answers 201, or 200 with the same order when the request is repeated.
@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 
 from . import checkout
 from .models import Order
-from .serializers import OrderInputSerializer, OrderSerializer, QuoteInputSerializer, quote_data
+from .serializers import CustomerOrderSerializer, OrderInputSerializer, QuoteInputSerializer, quote_data
 
 
 def _error_response(error):
@@ -46,7 +46,7 @@ class OrderQuoteView(APIView):
 
 def _own_orders(user):
     return Order.objects.filter(user=user).prefetch_related(
-        "items__product__category", "items__product__collection", "items__product__images"
+        "items__product__category", "items__product__collection", "items__product__images", "payments"
     )
 
 
@@ -55,7 +55,7 @@ class OrderListView(APIView):
 
     def get(self, request):
         orders = _own_orders(request.user)
-        return Response(OrderSerializer(orders, many=True, context={"request": request}).data)
+        return Response(CustomerOrderSerializer(orders, many=True, context={"request": request}).data)
 
     def post(self, request):
         serializer = OrderInputSerializer(data=request.data)
@@ -65,7 +65,7 @@ class OrderListView(APIView):
         except checkout.CheckoutError as error:
             return _error_response(error)
         return Response(
-            OrderSerializer(order, context={"request": request}).data,
+            CustomerOrderSerializer(order, context={"request": request}).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
 
@@ -77,4 +77,4 @@ class OrderDetailView(APIView):
         order = _own_orders(request.user).filter(number=number).first()
         if order is None:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(OrderSerializer(order, context={"request": request}).data)
+        return Response(CustomerOrderSerializer(order, context={"request": request}).data)
