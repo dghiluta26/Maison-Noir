@@ -273,9 +273,9 @@ Frontend structure:
 
 ```text
 frontend/src/
-├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (OrderHistory) and ui building blocks
+├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (orders, refunds, addresses) and ui building blocks
 ├── context/      # AuthProvider: the logged-in user for the whole app (read it with useAuth())
-├── mocks/        # TEMPORARY sample favourites/orders for the account preview; only accountService imports it
+├── mocks/        # TEMPORARY sample favourites for the account preview; only accountService imports it
 ├── pages/        # one component per route
 ├── services/     # the only layer that talks to the API (catalogue, auth, account, API errors)
 ├── hooks/        # reusable React hooks (e.g. useAsync for loading/error states)
@@ -334,12 +334,12 @@ Status values:
 |---:|---|---|---|
 | A1 | Product catalogue: paginated product list (at most 24 products per page), a page for each category, and a product page with name, description, price, images and availability | Alexia | In progress: product page and product list done; missing category pages and 24-per-page pagination |
 | A2 | Basic search: text search on product names with correct results and a clear message when nothing is found | Denis | In progress: backend search (`?search=`) done; missing the search box and "no results" message in the storefront |
-| A3 | Shopping cart: add, update and remove products; total recalculated on the server; quantities above stock rejected; an authenticated user's cart persists after logout | Alexia | Planned |
+| A3 | Shopping cart: add, update and remove products; total recalculated on the server; quantities above stock rejected; an authenticated user's cart persists after logout | Alexia | Done: guest bag and saved cart, totals and stock limits checked on the server |
 | A4 | User accounts: registration, login and logout, passwords stored with bcrypt or Argon2, at least one saved delivery address | Denis | In progress: registration, login, logout and Argon2 done; missing saved delivery address |
-| A5 | Checkout: address, delivery method (at least two, with different costs), order summary and payment; confirmation page with the order number | Alexia | Planned |
-| A6 | Sandbox payment: an order becomes Paid only on the payment processor's confirmation (Stripe webhook), not the browser redirect; a failed payment leaves it Unpaid | Alexia | Planned |
+| A5 | Checkout: address, delivery method (at least two, with different costs), order summary and payment; confirmation page with the order number | Alexia | Done: address, two delivery methods, order summary, payment and confirmation page |
+| A6 | Sandbox payment: an order becomes Paid only on the payment processor's confirmation (Stripe webhook), not the browser redirect; a failed payment leaves it Unpaid | Alexia | Done: Stripe test payments confirmed by a signed webhook; declined cards, late payments and refunds handled |
 | A7 | Stock management: stock decreases when payment is confirmed and is restored when an order is cancelled; two customers cannot buy the last unit at the same time | Denis | Planned |
-| A8 | Order history: customers see their orders with date, products, total and status | Alexia | In progress: account page design with sample orders; missing the orders API |
+| A8 | Order history: customers see their orders with date, products, total and status | Alexia | Done: order list, order details with a status timeline, refunds page; customers can cancel an order until it is shipped |
 | A9 | Administration panel: separate admin role; product and category CRUD with image upload; order list filterable by status with transitions New → Paid → Shipped → Delivered, or Cancelled | Denis | In progress: admin role and admin products API done; missing category CRUD, orders and the React admin panel |
 | A10 | Basic security: server-side validation, CSRF protection, ORM or parameterised queries; admin pages and API endpoints blocked on the server for regular users | Denis | In progress: validation, ORM and server-side admin blocking (403) done; to be extended to every new endpoint |
 | A11 | Responsive design: all customer-facing pages usable on a 360 px wide screen | Alexia | In progress: current pages are mobile-first; to be checked for every new page |
