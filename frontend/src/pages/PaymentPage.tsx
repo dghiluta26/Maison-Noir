@@ -54,7 +54,7 @@ export function PaymentPage() {
           <StatusMessage
             title="This order can no longer be paid"
             action={
-              <Link to="/account?tab=orders" className="btn-primary">
+              <Link to="/account/orders" className="btn-primary">
                 View my orders
               </Link>
             }

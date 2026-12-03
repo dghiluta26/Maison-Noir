@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { OrderHistory, OrderStatusBadge } from '../components/account/OrderHistory'
+import { OrderHistory } from '../components/account/OrderHistory'
+import { OrderStatusBadge } from '../components/account/OrderParts'
 import { SavedAddresses } from '../components/account/SavedAddresses'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { StatusMessage } from '../components/ui/StatusMessage'
@@ -135,7 +136,21 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
             <>
               {orders.status === 'loading' && <OrdersSkeleton />}
               {orders.status === 'error' && <SectionError onRetry={orders.retry} />}
-              {orders.status === 'success' && <OrderHistory orders={orders.data} />}
+              {orders.status === 'success' && (
+                <>
+                  <OrderHistory orders={orders.data} />
+                  {orders.data.length > 0 && (
+                    <p className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-xs font-semibold tracking-[0.18em] text-burgundy uppercase">
+                      <Link to="/account/orders" className="hover:underline">
+                        Open the orders page
+                      </Link>
+                      <Link to="/account/refunds" className="hover:underline">
+                        View refunds
+                      </Link>
+                    </p>
+                  )}
+                </>
+              )}
             </>
           )}
         </div>
@@ -216,7 +231,7 @@ function ProfilePanel(props: { user: User; favourites: ProductSummary[] | null; 
         >
           {lastOrder && (
             <span className="flex items-center gap-2">
-              Latest: {lastOrder.number} <OrderStatusBadge status={lastOrder.status} />
+              Latest: {lastOrder.number} <OrderStatusBadge order={lastOrder} />
             </span>
           )}
         </SummaryCard>

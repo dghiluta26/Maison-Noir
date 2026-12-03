@@ -131,7 +131,7 @@ function Confirmation({ number }: { number: string }) {
               {refused ? 'Try the payment again' : 'Open payment'}
             </Link>
           )}
-          <Link to="/account?tab=orders" className={refused ? 'btn-outline' : 'btn-primary'}>
+          <Link to="/account/orders" className={refused ? 'btn-outline' : 'btn-primary'}>
             View my orders
           </Link>
         </div>

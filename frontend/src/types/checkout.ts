@@ -53,6 +53,18 @@ export interface OrderItem {
 /** New -> Paid -> Shipped -> Delivered, or Cancelled. */
 export type OrderStatus = 'new' | 'paid' | 'shipped' | 'delivered' | 'cancelled'
 
+export type RefundStatus = 'pending' | 'succeeded' | 'failed'
+
+/** Refund of one payment; always the full amount. */
+export interface OrderRefund {
+  id: number
+  amount: string
+  currency: 'RON'
+  status: RefundStatus
+  paid_at: string | null
+  refunded_at: string | null
+}
+
 export interface Order extends OrderTotals {
   number: string
   status: OrderStatus
@@ -69,4 +81,11 @@ export interface Order extends OrderTotals {
   shipping_country: string
   items: OrderItem[]
   created_at: string
+  paid_at: string | null
+  shipped_at: string | null
+  delivered_at: string | null
+  cancelled_at: string | null
+  refunds: OrderRefund[]
+  /** Until the order is shipped; a paid order is then refunded in full. */
+  can_cancel: boolean
 }
