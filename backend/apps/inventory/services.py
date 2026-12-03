@@ -25,7 +25,8 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, OuterRef, Subquery, Sum
+from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 
 from apps.catalog.models import Product
@@ -101,6 +102,18 @@ def available_quantities(product_ids):
 
 def available_quantity(product):
     return available_quantities([product.pk]).get(product.pk, 0)
+
+
+def with_available_units(products):
+    """Adds `available_units` to a Product queryset: the same value as available_quantities, usable in filters."""
+    reserved = (
+        StockReservation.objects.filter(product=OuterRef("pk"), status=Status.ACTIVE)
+        .order_by()
+        .values("product")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
+    return products.annotate(available_units=Greatest(F("stock_quantity") - Coalesce(Subquery(reserved), 0), 0))
 
 
 # --- Internal helpers ---------------------------------------------------------
