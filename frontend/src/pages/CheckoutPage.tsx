@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AddressSelector } from '../components/checkout/AddressSelector'
 import { DeliverySelector } from '../components/checkout/DeliverySelector'
+import { PaymentForm } from '../components/checkout/PaymentForm'
 import { FormAlert } from '../components/auth/AuthCard'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -11,17 +12,33 @@ import { createOrder, getDeliveryMethods, quoteCheckout } from '../services/chec
 import { ApiError, isUnauthorized } from '../services/errors'
 import type { Address, AddressPayload } from '../types/address'
 import type { Cart } from '../types/cart'
-import type { CheckoutQuote, DeliveryMethod, Order } from '../types/checkout'
+import type { CheckoutQuote, DeliveryMethod, Order, OrderTotals } from '../types/checkout'
 import { formatPrice } from '../utils/format'
 
 /**
- * Checkout (protected by <RequireAuth>): address, delivery, review.
+ * Checkout (protected by <RequireAuth>): address, delivery, review, payment.
  * It opens only when the customer's bag is loaded, so a guest bag is always
  * merged first. Every amount comes from the server.
  */
 export function CheckoutPage() {
   const { status, cart, notices, reload } = useCart()
   const [order, setOrder] = useState<Order | null>(null)
+  const [submitted, setSubmitted] = useState(false)
+
+  function handleOrder(created: Order) {
+    setOrder(created)
+    window.scrollTo(0, 0)
+  }
+
+  function handleSubmitted() {
+    setSubmitted(true)
+    window.scrollTo(0, 0)
+  }
+
+  function handleChange() {
+    setOrder(null)
+    reload()
+  }
 
   return (
     <div className="page-container py-12 sm:py-16">
@@ -32,8 +49,10 @@ export function CheckoutPage() {
         <h1 className="mt-3 text-4xl sm:text-5xl">Checkout</h1>
       </header>
 
-      {order ? (
-        <OrderCreated order={order} />
+      {order && submitted ? (
+        <PaymentSubmitted order={order} />
+      ) : order ? (
+        <PaymentStep order={order} onSubmitted={handleSubmitted} onChange={handleChange} />
       ) : cart ? (
         <>
           {notices.length > 0 && (
@@ -55,7 +74,7 @@ export function CheckoutPage() {
               Add a product to your bag to check out.
             </StatusMessage>
           ) : (
-            <CheckoutLoader cart={cart} onOrder={setOrder} />
+            <CheckoutLoader cart={cart} onOrder={handleOrder} />
           )}
         </>
       ) : status === 'error' ? (
@@ -182,7 +201,7 @@ function CheckoutForm({ cart, onOrder, initialAddresses, methods }: CheckoutForm
           disabled={!ready || submitting}
           onClick={() => void handlePlaceOrder()}
         >
-          {submitting ? 'Placing order…' : 'Place order'}
+          {submitting ? 'Placing order…' : 'Continue to payment'}
         </button>
         <p className="mt-3 text-xs text-espresso-soft">
           {addressId === null ? 'Please add a delivery address to continue.' : 'You are not charged at this step.'}
@@ -213,27 +232,34 @@ function Totals({ quote }: { quote: CheckoutQuote }) {
     <>
       <ul className="mt-6 space-y-3 border-b border-line pb-6 text-sm">
         {quote.items.map((line) => (
-          <li key={line.product.id} className="flex justify-between gap-4">
-            <span className="min-w-0 break-words text-espresso-soft">
-              {line.quantity} × {line.product.name}
-            </span>
-            <span className="shrink-0">{formatPrice(line.line_total)}</span>
-          </li>
+          <SummaryLine key={line.product.id} label={`${line.quantity} × ${line.product.name}`} total={line.line_total} />
         ))}
       </ul>
-      <dl className="mt-6 space-y-3 text-sm">
-        <TotalRow label="Subtotal" value={formatPrice(quote.subtotal)} />
-        {Number(quote.discount_total) > 0 && <TotalRow label="Discount" value={`−${formatPrice(quote.discount_total)}`} />}
-        <TotalRow
-          label={quote.delivery_method.name}
-          value={Number(quote.delivery_cost) === 0 ? 'Free' : formatPrice(quote.delivery_cost)}
-        />
-        <div className="flex justify-between gap-4 border-t border-line pt-4 text-base font-semibold">
-          <dt>Total</dt>
-          <dd>{formatPrice(quote.total)}</dd>
-        </div>
-      </dl>
+      <TotalsList totals={quote} deliveryName={quote.delivery_method.name} />
     </>
+  )
+}
+
+function SummaryLine({ label, total }: { label: string; total: string }) {
+  return (
+    <li className="flex justify-between gap-4">
+      <span className="min-w-0 break-words text-espresso-soft">{label}</span>
+      <span className="shrink-0">{formatPrice(total)}</span>
+    </li>
+  )
+}
+
+function TotalsList({ totals, deliveryName }: { totals: OrderTotals; deliveryName: string }) {
+  return (
+    <dl className="mt-6 space-y-3 text-sm">
+      <TotalRow label="Subtotal" value={formatPrice(totals.subtotal)} />
+      {Number(totals.discount_total) > 0 && <TotalRow label="Discount" value={`−${formatPrice(totals.discount_total)}`} />}
+      <TotalRow label={deliveryName} value={Number(totals.delivery_cost) === 0 ? 'Free' : formatPrice(totals.delivery_cost)} />
+      <div className="flex justify-between gap-4 border-t border-line pt-4 text-base font-semibold">
+        <dt>Total</dt>
+        <dd>{formatPrice(totals.total)}</dd>
+      </div>
+    </dl>
   )
 }
 
@@ -264,11 +290,52 @@ function QuoteError({ error, onRetry }: { error: Error; onRetry: () => void }) {
   )
 }
 
-/** The order is saved as New / Unpaid; payment is connected in 2.4. */
-function OrderCreated({ order }: { order: Order }) {
+interface PaymentStepProps {
+  order: Order
+  onSubmitted: () => void
+  onChange: () => void
+}
+
+/** The order is saved as New / Unpaid and waits for its payment. */
+function PaymentStep({ order, onSubmitted, onChange }: PaymentStepProps) {
+  return (
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
+      <div className="min-w-0">
+        <Step number={4} title="Payment">
+          <div className="border border-line bg-ivory p-5 sm:p-8">
+            <PaymentForm order={order} onSubmitted={onSubmitted} />
+          </div>
+        </Step>
+      </div>
+
+      <aside aria-labelledby="order-heading" className="h-fit min-w-0 border border-line bg-ivory p-6 sm:p-8 lg:sticky lg:top-28">
+        <p className="eyebrow">Order</p>
+        <h2 id="order-heading" className="mt-2 text-2xl break-words">
+          {order.number}
+        </h2>
+        <ul className="mt-6 space-y-3 border-b border-line pb-6 text-sm">
+          {order.items.map((item) => (
+            <SummaryLine key={item.id} label={`${item.quantity} × ${item.product_name}`} total={item.line_total} />
+          ))}
+        </ul>
+        <TotalsList totals={order} deliveryName={order.delivery_method_name} />
+        <button
+          type="button"
+          className="eyebrow mt-6 inline-block border-b border-espresso pb-1 hover:text-burgundy"
+          onClick={onChange}
+        >
+          Change address or delivery
+        </button>
+      </aside>
+    </div>
+  )
+}
+
+/** Stripe accepted the card; the server marks the order Paid when the webhook arrives (2.5). */
+function PaymentSubmitted({ order }: { order: Order }) {
   return (
     <StatusMessage
-      title="Your order was created"
+      title="Thank you"
       action={
         <Link to="/account?tab=orders" className="btn-primary">
           View my orders
@@ -276,9 +343,9 @@ function OrderCreated({ order }: { order: Order }) {
       }
     >
       <p>
-        Order <span className="font-semibold text-espresso">{order.number}</span>, total {formatPrice(order.total)}.
+        Your payment for order <span className="font-semibold text-espresso">{order.number}</span> was sent.
       </p>
-      <p className="mt-2">It is not paid yet: online payment will be available soon. Your bag has been kept.</p>
+      <p className="mt-2">The order will be shown as paid as soon as the payment is confirmed.</p>
     </StatusMessage>
   )
 }
