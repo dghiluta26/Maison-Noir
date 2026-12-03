@@ -16,15 +16,16 @@ from rest_framework import filters, viewsets
 from rest_framework.permissions import AllowAny
 
 from apps.inventory.services import with_available_units
+from apps.reviews.services import with_ratings
 
 from .models import Category, Collection, Product
 from .pagination import CataloguePagination
 from .serializers import (
+    CatalogueProductDetailSerializer,
+    CatalogueProductSerializer,
     CategoryListSerializer,
     CollectionListSerializer,
-    ProductDetailSerializer,
     ProductFilterSerializer,
-    ProductSummarySerializer,
 )
 
 
@@ -55,7 +56,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["name", "description", "sku", "collection__name", "category__name"]
 
     def get_queryset(self):
-        queryset = with_available_units(Product.objects.active().with_relations())
+        queryset = with_ratings(with_available_units(Product.objects.active().with_relations()))
 
         if self.action == "list":
             category = self.request.query_params.get("category")
@@ -90,5 +91,5 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_serializer_class(self):
         if self.action == "retrieve":
-            return ProductDetailSerializer
-        return ProductSummarySerializer
+            return CatalogueProductDetailSerializer
+        return CatalogueProductSerializer

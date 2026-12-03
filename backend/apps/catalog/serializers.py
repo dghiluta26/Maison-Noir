@@ -128,3 +128,29 @@ class AdminProductSerializer(ProductDetailSerializer):
 
     class Meta(ProductDetailSerializer.Meta):
         fields = ProductDetailSerializer.Meta.fields + ["is_active", "created_at", "updated_at"]
+
+
+# --- Public catalogue ------------------------------------------------------------
+
+
+class RatingSerializer(serializers.Serializer):
+    """Needs a queryset from apps.reviews.services.with_ratings."""
+
+    rating_average = serializers.SerializerMethodField()
+    review_count = serializers.IntegerField(read_only=True)
+
+    RATING_FIELDS = ["rating_average", "review_count"]
+
+    def get_rating_average(self, product):
+        """One decimal, e.g. 4.3; null without visible reviews."""
+        return None if product.rating_average is None else round(float(product.rating_average), 1)
+
+
+class CatalogueProductSerializer(RatingSerializer, ProductSummarySerializer):
+    class Meta(ProductSummarySerializer.Meta):
+        fields = ProductSummarySerializer.Meta.fields + RatingSerializer.RATING_FIELDS
+
+
+class CatalogueProductDetailSerializer(RatingSerializer, ProductDetailSerializer):
+    class Meta(ProductDetailSerializer.Meta):
+        fields = ProductDetailSerializer.Meta.fields + RatingSerializer.RATING_FIELDS
