@@ -142,7 +142,7 @@ function Confirmation({ number }: { number: string }) {
 
 function message(order: Order, unpaid: boolean, refused: boolean, waiting: boolean): { title: string; text: string } {
   if (order.status === 'cancelled') {
-    return { title: 'Order cancelled', text: 'This order was cancelled.' }
+    return { title: 'Order cancelled', text: 'This order was cancelled. If your payment was taken, it is refunded automatically.' }
   }
   if (!unpaid) {
     return { title: 'Thank you', text: 'Your payment is confirmed and your order is being prepared.' }

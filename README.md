@@ -294,6 +294,30 @@ frontend/src/
 
 ---
 
+### 6. Stripe test payments
+
+Payments run in Stripe **test mode** only: live keys are refused. Put the test keys of your Stripe sandbox in `.env` (`STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLISHABLE_KEY`).
+
+Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in once with `stripe login`, then keep this command running in its own terminal. It forwards Stripe's payment events to the local API:
+
+```bash
+stripe listen --events payment_intent.succeeded,payment_intent.payment_failed --forward-to localhost:8000/api/payments/webhook/
+```
+
+It prints a signing secret (`whsec_...`). Save it in `.env` as `STRIPE_WEBHOOK_SECRET` and restart the API. An order becomes Paid only through this signed event, so without the listener it stays New.
+
+Test cards (any future date, any CVC):
+
+| Card number | Result |
+|---|---|
+| `4242 4242 4242 4242` | Payment succeeds |
+| `4000 0000 0000 0002` | Card declined; the order stays unpaid and can be paid again |
+| `4000 0025 0000 3155` | The bank asks for confirmation (3D Secure) |
+
+Unpaid orders keep their stock reserved for a limited time. To release overdue reservations every 5 minutes, run `python manage.py close_overdue_payments --every 5`.
+
+---
+
 ## Task Plan and Status
 
 The tasks follow the requirement codes of the course's Project Specification (section 2.2 for A1–A12, section 2.3 for B1–B7). Owners are those agreed in the P1 presentation (6 mandatory requirements each).
