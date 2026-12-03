@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { SalesStatistics } from '../../components/admin/SalesStatistics'
 import { ADMIN_SECTIONS } from '../../components/admin/sections'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -24,6 +25,8 @@ export function AdminDashboardPage() {
           </li>
         ))}
       </ul>
+
+      <SalesStatistics />
     </>
   )
 }
