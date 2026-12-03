@@ -1,8 +1,24 @@
 import { Link } from 'react-router'
+import { useAsync } from '../../hooks/useAsync'
+import { useAuth } from '../../hooks/useAuth'
+import { getCategories } from '../../services/catalogService'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
+const VISITOR_LINKS = [
+  { to: '/login', label: 'Sign in' },
+  { to: '/register', label: 'Create an account' },
+]
+const ACCOUNT_LINKS = [
+  { to: '/account', label: 'My account' },
+  { to: '/account/orders', label: 'My orders' },
+]
+
 export function Footer() {
+  const { status } = useAuth()
+  const categories = useAsync(getCategories, [])
+  const accountLinks = status === 'authenticated' ? ACCOUNT_LINKS : VISITOR_LINKS
+
   return (
     <footer className="bg-espresso text-ivory">
       <div className="page-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
@@ -25,22 +41,27 @@ export function Footer() {
                 All products
               </Link>
             </li>
+            {categories.status === 'success' &&
+              categories.data.map(({ slug, name }) => (
+                <li key={slug}>
+                  <Link to={`/products?category=${encodeURIComponent(slug)}`} className="hover:text-champagne">
+                    {name}
+                  </Link>
+                </li>
+              ))}
           </ul>
         </nav>
 
         <nav aria-label="Account">
           <p className="text-xs font-semibold tracking-[0.18em] text-champagne uppercase">Account</p>
           <ul className="mt-4 space-y-2 text-sm">
-            <li>
-              <Link to="/login" className="hover:text-champagne">
-                Sign in
-              </Link>
-            </li>
-            <li>
-              <Link to="/register" className="hover:text-champagne">
-                Create an account
-              </Link>
-            </li>
+            {accountLinks.map(({ to, label }) => (
+              <li key={to}>
+                <Link to={to} className="hover:text-champagne">
+                  {label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>

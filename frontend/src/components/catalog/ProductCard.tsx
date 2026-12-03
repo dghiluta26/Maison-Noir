@@ -9,7 +9,7 @@ interface ProductCardProps {
 }
 
 const badgeBase =
-  'absolute top-3 left-3 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] uppercase'
+  'absolute top-3 left-3 px-2.5 py-1 text-[0.7rem] font-semibold tracking-[0.12em] uppercase'
 
 /** One label per card, most important first. */
 function ProductBadge({ product }: ProductCardProps) {

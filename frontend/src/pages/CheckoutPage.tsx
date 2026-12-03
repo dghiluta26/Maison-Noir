@@ -203,7 +203,7 @@ function CheckoutForm({ cart, onOrder, initialAddresses, methods }: CheckoutForm
         <p className="mt-3 text-xs text-espresso-soft">
           {addressId === null ? 'Please add a delivery address to continue.' : 'You are not charged at this step.'}
         </p>
-        <Link to="/cart" className="eyebrow mt-6 inline-block border-b border-espresso pb-1 hover:text-burgundy">
+        <Link to="/cart" className="eyebrow mt-6 inline-block border-b border-espresso py-1 hover:text-burgundy">
           Back to bag
         </Link>
       </aside>

@@ -113,7 +113,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
 
         <section className="md:pt-4">
           {isLimitedEdition(product) && (
-            <p className="mb-4 inline-block bg-burgundy px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-ivory uppercase">
+            <p className="mb-4 inline-block bg-burgundy px-2.5 py-1 text-[0.7rem] font-semibold tracking-[0.12em] text-ivory uppercase">
               Limited Edition
             </p>
           )}

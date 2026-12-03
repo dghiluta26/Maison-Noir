@@ -18,7 +18,7 @@ export function OrderStatusBadge({ order }: { order: Pick<Order, 'status' | 'pay
   const state = orderState(order)
   return (
     <span
-      className={`inline-block px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] uppercase ${STATE_CLASS[state]}`}
+      className={`inline-block whitespace-nowrap px-2.5 py-1 text-[0.7rem] font-semibold tracking-[0.12em] uppercase ${STATE_CLASS[state]}`}
     >
       {ORDER_STATE_LABEL[state]}
     </span>

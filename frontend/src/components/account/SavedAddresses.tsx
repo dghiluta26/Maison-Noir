@@ -168,7 +168,7 @@ interface AddressCardProps {
 }
 
 const ACTION_CLASS =
-  'eyebrow border-b border-transparent pb-0.5 hover:border-burgundy hover:text-burgundy disabled:opacity-50'
+  'eyebrow border-b border-transparent py-1 hover:border-burgundy hover:text-burgundy disabled:opacity-50'
 
 function AddressCard({ address, disabled, onEdit, onDelete, onSetDefault }: AddressCardProps) {
   const [confirming, setConfirming] = useState(false)

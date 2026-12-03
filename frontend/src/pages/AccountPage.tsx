@@ -141,10 +141,10 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
                   <OrderHistory orders={orders.data} />
                   {orders.data.length > 0 && (
                     <p className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-xs font-semibold tracking-[0.18em] text-burgundy uppercase">
-                      <Link to="/account/orders" className="hover:underline">
+                      <Link to="/account/orders" className="py-1 hover:underline">
                         Open the orders page
                       </Link>
-                      <Link to="/account/refunds" className="hover:underline">
+                      <Link to="/account/refunds" className="py-1 hover:underline">
                         View refunds
                       </Link>
                     </p>
@@ -237,7 +237,7 @@ function ProfilePanel(props: { user: User; favourites: ProductSummary[] | null; 
           value={orders ? `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}` : '…'}
         >
           {lastOrder && (
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               Latest: {lastOrder.number} <OrderStatusBadge order={lastOrder} />
             </span>
           )}
@@ -261,7 +261,7 @@ function SummaryCard(props: { title: string; value: string; to: string; linkLabe
       <p className="eyebrow">{props.title}</p>
       <p className="mt-2 font-serif text-3xl">{props.value}</p>
       {props.children && <div className="mt-2 text-xs text-espresso-soft">{props.children}</div>}
-      <Link to={props.to} className="mt-5 inline-block text-xs font-semibold tracking-[0.18em] text-burgundy uppercase hover:underline">
+      <Link to={props.to} className="mt-4 inline-block py-1 text-xs font-semibold tracking-[0.18em] text-burgundy uppercase hover:underline">
         {props.linkLabel}
       </Link>
     </div>
