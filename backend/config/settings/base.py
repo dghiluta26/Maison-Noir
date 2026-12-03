@@ -152,6 +152,8 @@ AUTH_REFRESH_COOKIE = {
 # Stripe, test mode only (spec A6). Empty = payments are not configured; the rest
 # of the store still works. A key that is not a test key is refused (apps.payments.checks).
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+# Where Stripe returns the customer, e.g. after a 3D Secure check.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
 
 # CORS: allow the Vite dev server to call the API.
 # Credentials (cookies) are needed for the refresh cookie on /api/auth/.
