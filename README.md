@@ -298,10 +298,10 @@ frontend/src/
 
 Payments run in Stripe **test mode** only: live keys are refused. Put the test keys of your Stripe sandbox in `.env` (`STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLISHABLE_KEY`).
 
-Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in once with `stripe login`, then keep this command running in its own terminal. It forwards Stripe's payment events to the local API:
+Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in once with `stripe login`, then keep this command running in its own terminal. It forwards Stripe's payment and refund events to the local API:
 
 ```bash
-stripe listen --events payment_intent.succeeded,payment_intent.payment_failed --forward-to localhost:8000/api/payments/webhook/
+stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,refund.updated,refund.failed --forward-to localhost:8000/api/payments/webhook/
 ```
 
 It prints a signing secret (`whsec_...`). Save it in `.env` as `STRIPE_WEBHOOK_SECRET` and restart the API. An order becomes Paid only through this signed event, so without the listener it stays New.

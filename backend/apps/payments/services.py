@@ -243,6 +243,25 @@ def _close_unless_paid(client, payment):
     return True
 
 
+def close_payments(order):
+    """
+    Closes every open payment of an unpaid order at Stripe and releases its stock. Call it
+    before lifecycle.cancel_unpaid_order, outside any transaction. Repeating it is safe.
+
+    Raises PaymentProcessing when the customer has already paid (the order must not be
+    cancelled: the webhook confirms it), PaymentUnavailable when Stripe gives no answer, or
+    PaymentsNotConfigured. A payment that still succeeds after the order was cancelled is
+    refunded by the webhook.
+    """
+    payments = list(Payment.objects.filter(_still_payable(), order=order).select_related("order"))
+    if not payments:
+        return
+    client = get_client()
+    for payment in payments:
+        if not _close_unless_paid(client, payment):
+            raise PaymentProcessing(order)
+
+
 @dataclass
 class OverdueResult:
     closed: int = 0
