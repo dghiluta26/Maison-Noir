@@ -19,6 +19,7 @@ import { ConfirmationPage } from './pages/ConfirmationPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { CataloguePage } from './pages/CataloguePage'
+import { CollectionPage } from './pages/CollectionPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { index: true, Component: HomePage },
       { path: 'products', Component: CataloguePage },
       { path: 'products/:slug', Component: ProductDetailPage },
+      { path: 'collections/:slug', Component: CollectionPage },
       { path: 'cart', Component: CartPage },
       { path: 'login', Component: LoginPage },
       { path: 'register', Component: RegisterPage },

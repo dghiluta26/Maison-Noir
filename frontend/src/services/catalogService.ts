@@ -4,6 +4,7 @@
  * Backed by the live Django REST API (see docs/api/catalogue.md):
  *   GET /api/categories/        -> CategoryListItem[]
  *   GET /api/collections/       -> CollectionListItem[]
+ *   GET /api/collections/{slug}/ -> CollectionListItem (404 if unknown)
  *   GET /api/products/          -> Paginated<ProductSummary>
  *                                  ?search= &category= &collection= &page= &page_size=
  *   GET /api/products/{slug}/   -> ProductDetail (404 if unknown or inactive)
@@ -28,6 +29,10 @@ export async function getCategories(): Promise<CategoryListItem[]> {
 
 export async function getCollections(): Promise<CollectionListItem[]> {
   return apiGet<CollectionListItem[]>('/collections/')
+}
+
+export async function getCollection(slug: string): Promise<CollectionListItem> {
+  return apiGet<CollectionListItem>(`/collections/${encodeURIComponent(slug)}/`)
 }
 
 /** One page of products. */

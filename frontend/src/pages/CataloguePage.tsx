@@ -1,13 +1,12 @@
 import type { FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { CategoryNav } from '../components/catalog/CategoryNav'
 import { Pagination } from '../components/catalog/Pagination'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
-import { CATALOGUE_PAGE_SIZE, getCategories, getCollections, getProducts } from '../services/catalogService'
+import { CATALOGUE_PAGE_SIZE, getCategories, getProducts } from '../services/catalogService'
 import { isNotFound } from '../services/errors'
-import type { CategoryListItem, CollectionListItem } from '../types/catalog'
 
 /** Reads ?page= from the URL; anything that is not a whole number >= 1 means page 1. */
 function parsePage(value: string | null): number {
@@ -15,26 +14,31 @@ function parsePage(value: string | null): number {
   return Number.isInteger(page) && page >= 1 ? page : 1
 }
 
-/**
- * Shop page. All state lives in the URL, so results can be shared, refreshed
- * and navigated with Back / Forward:
- *   ?search=  ?category=<slug>  ?collection=<slug>  ?page=
- */
+/** Shop page; old links to a collection open the page of that collection. */
 export function CataloguePage() {
+  const collection = useSearchParams()[0].get('collection')
+  return collection ? <Navigate to={`/collections/${encodeURIComponent(collection)}`} replace /> : <Catalogue />
+}
+
+/**
+ * List of products. All state lives in the URL, so results can be shared, refreshed
+ * and navigated with Back / Forward:
+ *   ?search=  ?category=<slug>  ?page=
+ */
+function Catalogue() {
   const [searchParams, setSearchParams] = useSearchParams()
   const search = (searchParams.get('search') ?? '').trim()
   const category = searchParams.get('category') ?? ''
-  const collection = searchParams.get('collection') ?? ''
   const page = parsePage(searchParams.get('page'))
 
   const products = useAsync(
-    () => getProducts({ search, category, collection, page }),
-    [search, category, collection, page],
+    () => getProducts({ search, category, page }),
+    [search, category, page],
   )
   // Without them, the page still works: no category links and the title "All products".
-  const lists = useAsync(() => Promise.all([getCategories(), getCollections()]), [])
-  const [categories, collections] = lists.status === 'success' ? lists.data : [[], []]
-  const selection = findSelection(categories, collections, category, collection)
+  const list = useAsync(getCategories, [])
+  const categories = list.status === 'success' ? list.data : []
+  const selection = categories.find((item) => item.slug === category)
 
   /** URL for one page of the current results (page 1 is left out of the URL). */
   function pageLink(target: number) {
@@ -67,13 +71,13 @@ export function CataloguePage() {
       <title>{`${selection?.name ?? 'Shop'} — MAISON NOIR`}</title>
 
       <header className="mb-10 border-b border-line pb-8 sm:mb-14">
-        <p className="eyebrow">{selection?.kind ?? 'The collection'}</p>
+        <p className="eyebrow">{selection ? 'Category' : 'The collection'}</p>
         <h1 className="mt-3 text-4xl break-words sm:text-5xl">{title}</h1>
         {selection?.description && !search && (
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-espresso-soft">{selection.description}</p>
         )}
 
-        {categories.length > 0 && <CategoryNav categories={categories} current={collection ? null : category} />}
+        {categories.length > 0 && <CategoryNav categories={categories} current={category} />}
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <form role="search" onSubmit={handleSearch} className="flex w-full max-w-md">
@@ -104,14 +108,14 @@ export function CataloguePage() {
           )}
         </div>
 
-        {(search || category || collection) && (
+        {(search || category) && (
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs">
             {search && (
               <button type="button" onClick={() => applySearch('')} className="eyebrow py-1 text-burgundy hover:underline">
                 Clear search
               </button>
             )}
-            {(category || collection) && (
+            {category && (
               <Link to="/products" className="eyebrow py-1 text-burgundy hover:underline">
                 View all products
               </Link>
@@ -180,29 +184,4 @@ export function CataloguePage() {
         ))}
     </div>
   )
-}
-
-interface SelectionInfo {
-  kind: 'Category' | 'Collection'
-  name: string
-  description: string
-}
-
-/**
- * Name and description of the category or collection in the URL, for the page
- * heading. Null for an unknown slug, or when nothing is selected (the page then
- * falls back to "All products").
- */
-function findSelection(
-  categories: CategoryListItem[],
-  collections: CollectionListItem[],
-  category: string,
-  collection: string,
-): SelectionInfo | null {
-  if (collection) {
-    const match = collections.find((item) => item.slug === collection)
-    return match ? { kind: 'Collection', name: match.name, description: match.tagline || match.description } : null
-  }
-  const match = categories.find((item) => item.slug === category)
-  return match ? { kind: 'Category', name: match.name, description: match.description } : null
 }

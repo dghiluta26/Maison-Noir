@@ -34,13 +34,13 @@
   /* Layout */
   --container-page: 80rem; /* max content width, used as max-w-page */
 
-  /* Motion — homepage hero (used with motion-safe: so reduced-motion users see no animation) */
-  --animate-slide-in-right: slide-in-right 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Motion — homepage and collection heroes (used with motion-safe: so reduced-motion users see no animation) */
+  --animate-slide-in-right: slide-in-right 2s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-fade-up: fade-up 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes slide-in-right {
     from {
-      transform: translateX(100%);
+      transform: translateX(35%);
       opacity: 0;
     }
     to {
@@ -95,6 +95,28 @@
 /* Small uppercase label used for categories, eyebrows and nav */
 @utility eyebrow {
   @apply text-xs font-semibold tracking-[0.18em] text-espresso-soft uppercase;
+}
+
+/*
+ * Burgundy that fades into what is behind it. The stops follow an eased curve, so
+ * the fade has no visible edge.
+ * --fade-direction: towards the solid side; --fade: length of the fade.
+ */
+@utility burgundy-fade {
+  background-image: linear-gradient(
+    var(--fade-direction, to right),
+    --alpha(var(--color-burgundy) / 0%) 0%,
+    --alpha(var(--color-burgundy) / 1%) calc(var(--fade) * 0.1),
+    --alpha(var(--color-burgundy) / 6%) calc(var(--fade) * 0.2),
+    --alpha(var(--color-burgundy) / 16%) calc(var(--fade) * 0.3),
+    --alpha(var(--color-burgundy) / 32%) calc(var(--fade) * 0.4),
+    --alpha(var(--color-burgundy) / 50%) calc(var(--fade) * 0.5),
+    --alpha(var(--color-burgundy) / 68%) calc(var(--fade) * 0.6),
+    --alpha(var(--color-burgundy) / 84%) calc(var(--fade) * 0.7),
+    --alpha(var(--color-burgundy) / 94%) calc(var(--fade) * 0.8),
+    --alpha(var(--color-burgundy) / 99%) calc(var(--fade) * 0.9),
+    var(--color-burgundy) var(--fade)
+  );
 }
 
 @utility btn {
