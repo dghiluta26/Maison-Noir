@@ -63,7 +63,10 @@ PUBLIC = {
     "api/auth/logout/",
     "api/payments/webhook/",  # protected by Stripe's signature
 }
+# Reading is public, writing needs a customer.
+PUBLIC_READ = {"api/products/{slug}/reviews/"}
 CUSTOMER = {
+    "api/products/{slug}/reviews/mine/",
     "api/auth/me/",
     "api/addresses/",
     "api/addresses/{pk}/",
@@ -105,14 +108,16 @@ def is_admin_route(route):
 
 def test_every_route_is_classified():
     """A new endpoint must be added to PUBLIC or CUSTOMER here, or live under /api/admin/."""
-    unclassified = {route for route in api_routes() if not is_admin_route(route)} - PUBLIC - CUSTOMER
+    unclassified = {route for route in api_routes() if not is_admin_route(route)} - PUBLIC - PUBLIC_READ - CUSTOMER
     assert unclassified == set()
-    assert PUBLIC | CUSTOMER <= set(api_routes())
+    assert PUBLIC | PUBLIC_READ | CUSTOMER <= set(api_routes())
 
 
 @pytest.mark.parametrize("route", [route for route in api_routes() if route not in PUBLIC])
 def test_visitor_is_refused(route):
     for method in METHODS:
+        if method == "get" and route in PUBLIC_READ:
+            continue
         assert getattr(client_for(), method)(url(route)).status_code == 401, method
 
 
@@ -256,9 +261,9 @@ def test_hostile_values_in_the_address(value, customer, admin):
 
 
 @pytest.mark.parametrize("value", ["%00", HUGE, "-1", "%27%20OR%201=1--", "%F0%9F%98%80"])
-@pytest.mark.parametrize("name", ["search", "category", "collection", "page", "page_size", "status", "payment_status", "is_active"])
+@pytest.mark.parametrize("name", ["search", "category", "collection", "page", "page_size", "status", "payment_status", "is_active", "is_hidden", "rating", "product"])
 def test_hostile_values_in_the_query(name, value, customer, admin, catalogue):
-    for path in ("/api/products/", "/api/admin/products/", "/api/admin/orders/", "/api/admin/customers/"):
+    for path in ("/api/products/", "/api/admin/products/", "/api/admin/orders/", "/api/admin/customers/", "/api/admin/reviews/"):
         status = client_for(admin).get(f"{path}?{name}={value}").status_code
         assert status < 500, (path, status)
 

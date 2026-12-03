@@ -16,7 +16,7 @@ TINY_GIF = (
 
 SUMMARY_FIELDS = {
     "id", "sku", "name", "slug", "price", "category", "collection",
-    "primary_image", "in_stock", "stock_quantity",
+    "primary_image", "in_stock", "stock_quantity", "rating_average", "review_count",
 }
 # Optional product-page details, returned by the detail endpoint only.
 DETAIL_TEXT_FIELDS = {
