@@ -119,6 +119,39 @@
   );
 }
 
+/* One of the two overlapping inputs of a price slider: only its point can be dragged. */
+@utility range-point {
+  @apply pointer-events-none absolute inset-0 m-0 h-full w-full appearance-none bg-transparent;
+
+  &:focus-visible {
+    @apply outline-none;
+  }
+
+  &::-webkit-slider-runnable-track {
+    @apply bg-transparent;
+  }
+
+  &::-moz-range-track {
+    @apply bg-transparent;
+  }
+
+  &::-webkit-slider-thumb {
+    @apply pointer-events-auto size-6 cursor-grab appearance-none rounded-full border-2 border-ivory bg-burgundy shadow-sm active:cursor-grabbing;
+  }
+
+  &::-moz-range-thumb {
+    @apply pointer-events-auto box-border size-6 cursor-grab rounded-full border-2 border-ivory bg-burgundy shadow-sm active:cursor-grabbing;
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    @apply outline-2 outline-offset-2 outline-burgundy;
+  }
+
+  &:focus-visible::-moz-range-thumb {
+    @apply outline-2 outline-offset-2 outline-burgundy;
+  }
+}
+
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold tracking-[0.14em] uppercase transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50;
 }

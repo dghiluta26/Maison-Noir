@@ -13,14 +13,22 @@ export const ORDERING_LABELS: Record<ProductOrdering, string> = {
 }
 
 export type CatalogueFilters = Required<Pick<ProductQuery, 'search' | 'category' | 'page'>> &
-  Pick<ProductQuery, 'availability' | 'ordering'>
+  Pick<ProductQuery, 'min_price' | 'max_price' | 'availability' | 'ordering'>
 
-/** Filters in the URL of the shop. An unknown value is ignored, because the API refuses it. */
+/** The points of the price slider move by this many lei. */
+export const PRICE_STEP = 10
+
+/** Filters in the URL of the shop. An invalid value is ignored, because the API refuses it. */
 export function readFilters(params: URLSearchParams): CatalogueFilters {
   const page = Number(params.get('page'))
+  const min = price(params.get('min_price'))
+  const max = price(params.get('max_price'))
+  const reversed = min !== undefined && max !== undefined && min > max
   return {
     search: (params.get('search') ?? '').trim(),
     category: params.get('category') ?? '',
+    min_price: reversed ? undefined : min,
+    max_price: reversed ? undefined : max,
     availability: knownValue(AVAILABILITY_LABELS, params.get('availability')),
     ordering: knownValue(ORDERING_LABELS, params.get('ordering')),
     page: Number.isInteger(page) && page >= 1 ? page : 1,
@@ -35,6 +43,10 @@ export function changeFilters(params: URLSearchParams, changes: Record<string, s
     else next.delete(name)
   }
   return next
+}
+
+function price(value: string | null): number | undefined {
+  return value !== null && /^\d{1,8}(\.\d{1,2})?$/.test(value) ? Number(value) : undefined
 }
 
 function knownValue<Value extends string>(labels: Record<Value, string>, value: string | null): Value | undefined {

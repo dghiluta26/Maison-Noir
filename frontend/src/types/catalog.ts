@@ -45,6 +45,9 @@ export interface ProductQuery {
   category?: string
   /** Collection slug. */
   collection?: string
+  /** Lowest and highest price, in lei. */
+  min_price?: number
+  max_price?: number
   availability?: Availability
   ordering?: ProductOrdering
   /** 1-based page number. */

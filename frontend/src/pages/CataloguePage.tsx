@@ -2,13 +2,14 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { CategoryNav } from '../components/catalog/CategoryNav'
 import { Pagination } from '../components/catalog/Pagination'
+import { PriceRange } from '../components/catalog/PriceRange'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { SelectField } from '../components/ui/SelectField'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
-import { CATALOGUE_PAGE_SIZE, getCategories, getProducts } from '../services/catalogService'
+import { CATALOGUE_PAGE_SIZE, getCategories, getPriceBounds, getProducts } from '../services/catalogService'
 import { isNotFound } from '../services/errors'
-import { AVAILABILITY_LABELS, changeFilters, ORDERING_LABELS, readFilters } from '../utils/catalogueFilters'
+import { AVAILABILITY_LABELS, changeFilters, ORDERING_LABELS, PRICE_STEP, readFilters } from '../utils/catalogueFilters'
 
 /** Shop page; old links to a collection open the page of that collection. */
 export function CataloguePage() {
@@ -19,17 +20,21 @@ export function CataloguePage() {
 /**
  * List of products. All state lives in the URL, so results can be shared, refreshed
  * and navigated with Back / Forward:
- *   ?search=  ?category=<slug>  ?availability=  ?ordering=  ?page=
+ *   ?search=  ?category=<slug>  ?min_price=  ?max_price=
+ *   ?availability=  ?ordering=  ?page=
  */
 function Catalogue() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { search, category, availability, ordering, page } = readFilters(searchParams)
+  const filters = readFilters(searchParams)
+  const { search, category, min_price, max_price, availability, ordering, page } = filters
+  const filtered = [min_price, max_price, availability].some((value) => value !== undefined)
 
   const products = useAsync(
-    () => getProducts({ search, category, availability, ordering, page }),
-    [search, category, availability, ordering, page],
+    () => getProducts(filters),
+    [search, category, min_price, max_price, availability, ordering, page],
   )
   // Without them, the page still works: no category links and the title "All products".
+  const prices = useAsync(getPriceBounds, [])
   const list = useAsync(getCategories, [])
   const categories = list.status === 'success' ? list.data : []
   const selection = categories.find((item) => item.slug === category)
@@ -45,6 +50,14 @@ function Catalogue() {
 
   function applySearch(term: string) {
     setSearchParams(changeFilters(searchParams, { search: term }))
+  }
+
+  function applyPrice(from: number | undefined, to: number | undefined) {
+    setSearchParams(
+      changeFilters(searchParams, { min_price: String(from ?? ''), max_price: String(to ?? '') }),
+      // Moving the points again does not fill the history with every price.
+      { preventScrollReset: true, replace: min_price !== undefined || max_price !== undefined },
+    )
   }
 
   function handleSelect({ target }: ChangeEvent<HTMLSelectElement>) {
@@ -102,7 +115,7 @@ function Catalogue() {
           )}
         </div>
 
-        <div className="mt-6 grid gap-4 sm:max-w-md sm:grid-cols-2">
+        <div className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:max-w-4xl lg:grid-cols-3">
           <SelectField label="Availability" name="availability" value={availability ?? ''} onChange={handleSelect}>
             <option value="">All products</option>
             {Object.entries(AVAILABILITY_LABELS).map(([value, label]) => (
@@ -119,16 +132,26 @@ function Catalogue() {
               </option>
             ))}
           </SelectField>
+          {prices.status === 'success' && prices.data && prices.data.min < prices.data.max && (
+            <PriceRange
+              min={Math.floor(prices.data.min / PRICE_STEP) * PRICE_STEP}
+              max={Math.ceil(prices.data.max / PRICE_STEP) * PRICE_STEP}
+              step={PRICE_STEP}
+              from={min_price}
+              to={max_price}
+              onChange={applyPrice}
+            />
+          )}
         </div>
 
-        {(search || category || availability || ordering) && (
+        {(search || category || filtered || ordering) && (
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs">
             {search && (
               <button type="button" onClick={() => applySearch('')} className="eyebrow py-1 text-burgundy hover:underline">
                 Clear search
               </button>
             )}
-            {(category || availability || ordering) && (
+            {(category || filtered || ordering) && (
               <Link to="/products" className="eyebrow py-1 text-burgundy hover:underline">
                 View all products
               </Link>
@@ -172,11 +195,11 @@ function Catalogue() {
             <ProductGrid products={products.data.results} />
             <Pagination page={page} totalPages={totalPages} pageLink={pageLink} />
           </>
-        ) : availability ? (
+        ) : filtered ? (
           <StatusMessage
             title="No products match your filters"
             action={
-              <Link to={filterLink({ availability: '' })} className="btn-outline">
+              <Link to={filterLink({ min_price: '', max_price: '', availability: '' })} className="btn-outline">
                 Clear filters
               </Link>
             }

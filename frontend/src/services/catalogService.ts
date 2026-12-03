@@ -6,8 +6,8 @@
  *   GET /api/collections/       -> CollectionListItem[]
  *   GET /api/collections/{slug}/ -> CollectionListItem (404 if unknown)
  *   GET /api/products/          -> Paginated<ProductSummary>
- *                                  ?search= &category= &collection= &availability= &ordering=
- *                                  &page= &page_size=
+ *                                  ?search= &category= &collection= &min_price= &max_price=
+ *                                  &availability= &ordering= &page= &page_size=
  *   GET /api/products/{slug}/   -> ProductDetail (404 if unknown or inactive)
  * Failures are raised as ApiError (see ./errors).
  */
@@ -55,6 +55,16 @@ export async function getAllProducts(
     products.push(...results)
     if (!next) return products
   }
+}
+
+/** The lowest and highest price of the shop, or null when there are no products. */
+export async function getPriceBounds(): Promise<{ min: number; max: number } | null> {
+  const [cheapest, dearest] = await Promise.all([
+    getProducts({ ordering: 'price', page_size: 1 }),
+    getProducts({ ordering: '-price', page_size: 1 }),
+  ])
+  if (cheapest.results.length === 0 || dearest.results.length === 0) return null
+  return { min: Number(cheapest.results[0].price), max: Number(dearest.results[0].price) }
 }
 
 export async function getProduct(slug: string): Promise<ProductDetail> {
