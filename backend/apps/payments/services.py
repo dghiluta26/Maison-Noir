@@ -16,7 +16,11 @@ therefore never be paid, so its stock can be released safely.
 A declined card does not close the intent: the customer retries with the same
 one, also after the webhook marked the Payment failed. An order never has two
 payable intents.
+
+Stripe does not expire an unpaid intent, so close_overdue_payments cancels it after
+the reservation time. The stock is released only once the intent cannot be paid.
 """
+from dataclasses import dataclass
 from datetime import timedelta
 
 import stripe
@@ -25,6 +29,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.inventory import services as inventory
+from apps.inventory.models import StockReservation
 from apps.orders import lifecycle
 from apps.orders.models import Order
 
@@ -224,8 +229,46 @@ def _close_other_payments(client, order):
         _still_payable(), order__user=order.user_id, order__status=Order.Status.NEW
     ).exclude(order=order.pk)
     for payment in others.select_related("order"):
-        if not payment.stripe_payment_intent_id:
-            _close_payment(payment, Payment.Status.FAILED, only_without_intent=True)
-        elif _cancel_intent(client, payment.stripe_payment_intent_id) == CANCELED:
-            _close_payment(payment, Payment.Status.CANCELLED)
-        # Otherwise it was already paid: the webhook will confirm it.
+        _close_unless_paid(client, payment)
+
+
+def _close_unless_paid(client, payment):
+    """False when the payment was already paid (or is processing): the webhook will confirm it."""
+    if not payment.stripe_payment_intent_id:
+        _close_payment(payment, Payment.Status.FAILED, only_without_intent=True)
+        return True
+    if _cancel_intent(client, payment.stripe_payment_intent_id) != CANCELED:
+        return False
+    _close_payment(payment, Payment.Status.CANCELLED)
+    return True
+
+
+@dataclass
+class OverdueResult:
+    closed: int = 0
+    paid: int = 0
+    failed: int = 0
+
+
+def close_overdue_payments():
+    """
+    Closes the payments of unpaid orders whose reservation time has passed and releases
+    their stock. The orders stay New, so their customers can pay later if stock is left.
+    Run regularly by the close_overdue_payments command.
+    """
+    client = get_client()
+    overdue_orders = StockReservation.objects.filter(
+        status=StockReservation.Status.ACTIVE, expires_at__lte=timezone.now()
+    ).values("order")
+    payments = Payment.objects.filter(_still_payable(), order__status=Order.Status.NEW, order__in=overdue_orders)
+    result = OverdueResult()
+    for payment in payments.select_related("order"):
+        try:
+            if _close_unless_paid(client, payment):
+                result.closed += 1
+            else:
+                result.paid += 1
+        except PaymentUnavailable:
+            # Stripe gave no answer: the stock stays reserved until the next run.
+            result.failed += 1
+    return result

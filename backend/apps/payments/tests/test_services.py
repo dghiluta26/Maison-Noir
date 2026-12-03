@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 import stripe
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.utils import timezone
 
@@ -358,3 +359,88 @@ def test_without_a_key_nothing_is_reserved(new_order):
         pay(order)
     assert not order.payments.exists()
     assert not order.reservations.exists()
+
+
+def make_overdue(order):
+    order.reservations.update(expires_at=timezone.now() - timedelta(minutes=1))
+
+
+def test_overdue_payment_is_cancelled_and_its_stock_released(fake, new_order, perfume):
+    order = new_order(quantity=2)
+    pay(order)
+    make_overdue(order)
+
+    assert services.close_overdue_payments() == services.OverdueResult(closed=1)
+
+    assert fake.intents["pi_fake_1"].status == "canceled"
+    assert order.payments.get().status == Payment.Status.CANCELLED
+    assert available_quantity(perfume) == 2
+    order.refresh_from_db()
+    assert order.status == Order.Status.NEW
+    assert services.close_overdue_payments() == services.OverdueResult()
+    assert pay(order) == "pi_fake_2_secret"
+
+
+def test_payment_within_the_reservation_time_is_kept(fake, new_order):
+    order = new_order()
+    pay(order)
+
+    assert services.close_overdue_payments() == services.OverdueResult()
+    assert active_reservations(order) == 1
+
+
+def test_overdue_declined_payment_is_closed(fake, new_order):
+    order = new_order()
+    pay(order)
+    decline(order)
+    make_overdue(order)
+
+    assert services.close_overdue_payments().closed == 1
+    assert active_reservations(order) == 0
+
+
+def test_overdue_interrupted_attempt_is_closed(fake, new_order):
+    order = new_order()
+    services._reserve_and_prepare(order)
+    make_overdue(order)
+
+    assert services.close_overdue_payments().closed == 1
+    assert order.payments.get().status == Payment.Status.FAILED
+    assert active_reservations(order) == 0
+
+
+@pytest.mark.parametrize("status", ["processing", "succeeded"])
+def test_overdue_payment_already_paid_keeps_its_stock(fake, new_order, status):
+    order = new_order()
+    pay(order)
+    make_overdue(order)
+    fake.intents["pi_fake_1"].status = status
+
+    assert services.close_overdue_payments() == services.OverdueResult(paid=1)
+    assert order.payments.get().status == Payment.Status.PENDING
+    assert active_reservations(order) == 1
+
+
+def test_overdue_payment_keeps_its_stock_when_stripe_is_unreachable(fake, new_order):
+    order = new_order()
+    pay(order)
+    make_overdue(order)
+    fake.retrieve_error = stripe.APIConnectionError("no network")
+
+    assert services.close_overdue_payments() == services.OverdueResult(failed=1)
+    assert active_reservations(order) == 1
+
+
+def test_command_closes_overdue_payments(fake, new_order, capsys):
+    order = new_order()
+    pay(order)
+    make_overdue(order)
+
+    call_command("close_overdue_payments")
+
+    assert "Closed: 1, already paid: 0, try again later: 0" in capsys.readouterr().out
+
+
+def test_command_without_a_key_explains_the_problem(db):
+    with pytest.raises(CommandError, match="test key"):
+        call_command("close_overdue_payments")
