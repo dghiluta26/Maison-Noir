@@ -86,3 +86,22 @@ function lastRefundDate(refunds: OrderRefund[]): string | null {
   const dates = refunds.flatMap((refund) => refund.refunded_at ?? [])
   return dates.sort().at(-1) ?? null
 }
+
+export interface CustomerRefund {
+  order: Order
+  refund: OrderRefund
+}
+
+/** Every refund of the customer: those in progress first, then the newest. */
+export function customerRefunds(orders: Order[]): CustomerRefund[] {
+  const refunds = orders.flatMap((order) => order.refunds.map((refund) => ({ order, refund })))
+  return refunds.sort(
+    (a, b) =>
+      Number(b.refund.status === 'pending') - Number(a.refund.status === 'pending') ||
+      refundTime(b.refund) - refundTime(a.refund),
+  )
+}
+
+function refundTime(refund: OrderRefund): number {
+  return Date.parse(refund.refunded_at ?? refund.paid_at ?? '') || 0
+}

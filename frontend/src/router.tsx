@@ -14,6 +14,7 @@ import { OrderDetailPage } from './pages/OrderDetailPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
+import { RefundsPage } from './pages/RefundsPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 
 export const router = createBrowserRouter([
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
           { path: 'account', Component: AccountPage },
           { path: 'account/orders', Component: OrdersPage },
           { path: 'account/orders/:number', Component: OrderDetailPage },
+          { path: 'account/refunds', Component: RefundsPage },
           { path: 'account/addresses', element: <Navigate to="/account?tab=addresses" replace /> },
         ],
       },

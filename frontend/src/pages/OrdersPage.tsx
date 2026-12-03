@@ -35,7 +35,12 @@ export function OrdersPage() {
         </ol>
       </nav>
 
-      <h1 className="text-4xl sm:text-5xl">My orders</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+        <h1 className="text-4xl sm:text-5xl">My orders</h1>
+        <Link to="/account/refunds" className="text-xs font-semibold tracking-[0.18em] text-burgundy uppercase hover:underline">
+          View refunds
+        </Link>
+      </div>
 
       <div className="mt-10">
         {orders.status === 'loading' && (

@@ -140,9 +140,12 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
                 <>
                   <OrderHistory orders={orders.data} />
                   {orders.data.length > 0 && (
-                    <p className="mt-6">
-                      <Link to="/account/orders" className="text-xs font-semibold tracking-[0.18em] text-burgundy uppercase hover:underline">
+                    <p className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-xs font-semibold tracking-[0.18em] text-burgundy uppercase">
+                      <Link to="/account/orders" className="hover:underline">
                         Open the orders page
+                      </Link>
+                      <Link to="/account/refunds" className="hover:underline">
+                        View refunds
                       </Link>
                     </p>
                   )}
