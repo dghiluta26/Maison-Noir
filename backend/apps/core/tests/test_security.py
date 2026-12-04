@@ -82,6 +82,7 @@ CUSTOMER = {
     "api/payments/intent/",
     "api/wishlist/",
     "api/wishlist/{item_id}/",
+    "api/wishlist/{item_id}/move-to-cart/",
 }
 METHODS = ("get", "post", "put", "patch", "delete")
 

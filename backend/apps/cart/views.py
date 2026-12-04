@@ -28,7 +28,7 @@ class CartQuoteThrottle(AnonRateThrottle):
     rate = "60/min"
 
 
-def _error_response(error):
+def error_response(error):
     """Maps service errors to the documented HTTP responses."""
     if isinstance(error, services.QuantityExceedsStock):
         return Response(
@@ -85,7 +85,7 @@ class CartItemListView(CustomerCartView):
         try:
             services.add_item(request.user, **serializer.validated_data)
         except CART_ERRORS as error:
-            return _error_response(error)
+            return error_response(error)
         return self.cart_response(status.HTTP_201_CREATED)
 
 
@@ -96,14 +96,14 @@ class CartItemDetailView(CustomerCartView):
         try:
             services.set_quantity(request.user, item_id, serializer.validated_data["quantity"])
         except CART_ERRORS as error:
-            return _error_response(error)
+            return error_response(error)
         return self.cart_response()
 
     def delete(self, request, item_id):
         try:
             services.remove_item(request.user, item_id)
         except CART_ERRORS as error:
-            return _error_response(error)
+            return error_response(error)
         return self.cart_response()
 
 
