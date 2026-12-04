@@ -1,9 +1,13 @@
+import logging
 import time
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import Error as DatabaseError, close_old_connections
 
 from apps.payments.services import close_overdue_payments
 from apps.payments.stripe_client import PaymentsNotConfigured
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -15,13 +19,24 @@ class Command(BaseCommand):
     def handle(self, *args, every=None, **options):
         if every is not None and every < 1:
             raise CommandError("--every must be at least 1 minute.")
-        try:
-            self.run_once()
-            while every:
-                time.sleep(every * 60)
+        if every is None:
+            try:
                 self.run_once()
-        except PaymentsNotConfigured as error:
-            raise CommandError(str(error)) from error
+            except PaymentsNotConfigured as error:
+                raise CommandError(str(error)) from error
+            return
+        try:
+            while True:
+                try:
+                    self.run_once()
+                except PaymentsNotConfigured as error:
+                    # The store works without Stripe, so the worker waits instead of stopping.
+                    self.stderr.write(str(error))
+                except DatabaseError:
+                    # For example the database is restarting: the next run continues.
+                    logger.exception("The worker could not use the database.")
+                time.sleep(every * 60)
+                close_old_connections()
         except KeyboardInterrupt:
             self.stdout.write("Stopped.")
 
