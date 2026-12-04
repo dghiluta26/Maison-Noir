@@ -13,6 +13,7 @@ import { AdminOrderPage } from './pages/admin/AdminOrderPage'
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
 import { AdminNewProductPage, AdminProductPage } from './pages/admin/AdminProductPage'
 import { AdminProductsPage } from './pages/admin/AdminProductsPage'
+import { AdminReviewsPage } from './pages/admin/AdminReviewsPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { ConfirmationPage } from './pages/ConfirmationPage'
@@ -79,6 +80,7 @@ export const router = createBrowserRouter([
               { path: 'products', Component: AdminProductsPage },
               { path: 'products/new', Component: AdminNewProductPage },
               { path: 'products/:slug', Component: AdminProductPage },
+              { path: 'reviews', Component: AdminReviewsPage },
               { path: 'categories', element: <AdminGroupsPage key="categories" kind={CATEGORIES} /> },
               { path: 'categories/new', element: <AdminNewGroupPage key="categories" kind={CATEGORIES} /> },
               { path: 'categories/:slug', element: <AdminGroupPage key="categories" kind={CATEGORIES} /> },

@@ -62,3 +62,26 @@ export interface AdminCustomer {
 
 /** Result of a status change. */
 export type AdminOrderOutcome = 'shipped' | 'delivered' | 'cancelled' | 'refunded' | 'refund_pending' | 'unchanged'
+
+export interface AdminReview {
+  id: number
+  product: { id: number; sku: string; name: string; slug: string }
+  customer: { id: number; email: string; first_name: string; last_name: string }
+  rating: number
+  comment: string
+  /** A hidden review is not shown in the shop and does not count in the average. */
+  is_hidden: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** Query parameters of GET /api/admin/reviews/. Empty values are not sent. */
+export interface AdminReviewQuery {
+  search?: string
+  /** "true", "false" or "". */
+  is_hidden?: string
+  /** "1" to "5", or "". */
+  rating?: string
+  /** 1-based page number. */
+  page?: number
+}
