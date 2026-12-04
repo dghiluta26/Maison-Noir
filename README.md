@@ -378,7 +378,7 @@ Status values:
 | A9 | Administration panel: separate admin role; product and category CRUD with image upload; order list filterable by status with transitions New → Paid → Shipped → Delivered, or Cancelled | Denis | Done: React admin panel for orders (filters, status changes, refunds), products, categories and collections (with image upload) and customers (read-only) |
 | A10 | Basic security: server-side validation, CSRF protection, ORM or parameterised queries; admin pages and API endpoints blocked on the server for regular users | Denis | Done: server-side validation, ORM, CSRF middleware, origin check and SameSite refresh cookie; admin API returns 401 to visitors and 403 to customers; every API route is covered by a security test |
 | A11 | Responsive design: all customer-facing pages usable on a 360 px wide screen | Alexia | Done: customer pages checked from 320 px to 1280 px |
-| A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | Done: 718 backend tests run with `pytest`, including cart, totals and payment confirmation |
+| A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | Done: 1040 backend tests run with `pytest`, including cart, totals, payment confirmation, simultaneous actions and whole customer and administrator scenarios |
 
 ### Bonus features (B1–B7)
 
