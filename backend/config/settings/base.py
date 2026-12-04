@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.wishlist",
     "apps.recommendations",
     "apps.discounts",
+    "apps.notifications",
 ]
 
 # Custom user model (CUSTOMERS entity + role). Must be set before the first migration.
@@ -159,6 +160,19 @@ AUTH_REFRESH_COOKIE = {
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
 # Verifies that webhook calls really come from Stripe. Empty = webhook calls are refused.
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
+
+# Emails (spec B6): only Mailtrap's test inbox, which never delivers to a real address. The
+# server is not configurable, so emails cannot be sent to real customers by mistake.
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "sandbox.smtp.mailtrap.io"
+EMAIL_PORT = 2525
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+EMAIL_HOST_USER = env("MAILTRAP_USERNAME", default="")
+EMAIL_HOST_PASSWORD = env("MAILTRAP_PASSWORD", default="")
+DEFAULT_FROM_EMAIL = "MAISON NOIR <orders@maison-noir.example>"
+# Address of the store, for the links in emails.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173").rstrip("/")
 
 # CORS: allow the Vite dev server to call the API.
 # Credentials (cookies) are needed for the refresh cookie on /api/auth/.

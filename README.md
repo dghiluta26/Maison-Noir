@@ -54,7 +54,7 @@ Primary responsibilities:
 | Database | PostgreSQL |
 | ORM | Django ORM |
 | Payments | Stripe Test Mode |
-| Email Testing | Mailtrap (planned, B6) |
+| Email Testing | Mailtrap (test inbox) |
 | Backend Testing | pytest + pytest-django |
 | Frontend Checks | TypeScript + oxlint |
 | Frontend and End-to-End Testing | Vitest, React Testing Library and Playwright (planned) |
@@ -141,7 +141,7 @@ maison-noir/
 
 ## Quick Start
 
-For a project that is already installed (first time: follow [Local Setup](#local-setup)). Keep commands 2 to 5 running, each in its own terminal, from the project folder:
+For a project that is already installed (first time: follow [Local Setup](#local-setup)). Keep commands 2 to 6 running, each in its own terminal, from the project folder:
 
 ```powershell
 docker compose up -d --wait db
@@ -149,9 +149,10 @@ backend\.venv\Scripts\python backend\manage.py runserver
 npm --prefix frontend run dev
 stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,refund.updated,refund.failed --forward-to localhost:8000/api/payments/webhook/
 backend\.venv\Scripts\python backend\manage.py close_overdue_payments --every 5
+backend\.venv\Scripts\python backend\manage.py process_orders --every 15
 ```
 
-On macOS / Linux, use `backend/.venv/bin/python backend/manage.py` instead. Commands 4 and 5 are only needed for payments.
+On macOS / Linux, use `backend/.venv/bin/python backend/manage.py` instead. Commands 4 and 5 are only needed for payments, command 6 for emails and automatic shipping.
 
 | Address | What it is |
 |---|---|
@@ -336,6 +337,18 @@ Test cards (any future date, any CVC):
 
 Unpaid orders keep their stock reserved for a limited time. To release overdue reservations every 5 minutes, run `python manage.py close_overdue_payments --every 5`.
 
+### 7. Order emails and automatic shipping
+
+Emails go only to the test inbox of [Mailtrap](https://mailtrap.io), never to a real address. Copy the SMTP username and password of your inbox to `.env` (`MAILTRAP_USERNAME` and `MAILTRAP_PASSWORD`); without them the emails are printed in the terminal of the worker.
+
+Keep the worker running in its own terminal:
+
+```bash
+python manage.py process_orders --every 15
+```
+
+Every 15 seconds it ships the orders paid more than 5 minutes ago and sends the waiting confirmation, shipped, delivered and refund emails. A failed email is tried 5 times; `python manage.py process_orders --retry-failed` starts again. Delivered is set only in the administration panel.
+
 ---
 
 ## Task Plan and Status
@@ -374,7 +387,7 @@ Status values:
 | B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Not assigned | In progress: reviews API, average rating and moderation API done; missing the interface |
 | B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | Done: dashboard with daily sales, top 5 products and average order value for the last 7, 30 or 90 days or any dates, calculated by the server |
 | B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Denis (backend), Alexia (checkout and admin pages) | In progress: backend done (codes, checks, uses, admin API); missing the code field at checkout and the admin page |
-| B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Not assigned | Planned |
+| B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Denis | Done: confirmation, shipped, delivered and refund emails in the Mailtrap inbox, sent once with retries; paid orders ship automatically after 5 minutes |
 | B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Alexia | Done: favourites saved in the account, hearts on product cards and pages, moved to the bag within the stock limits |
 
 Bonus points count only once A1–A12 work, up to a maximum of 20. Order of work agreed at P2: B1, B6, B2, B3, then B4, B5, B7.

@@ -1,0 +1,27 @@
+{% autoescape off %}MAISON NOIR
+
+{{ title }}
+
+Dear {{ order.shipping_full_name }},
+
+{{ message }}
+
+Order: {{ order.number }}
+Placed on: {{ order.created_at|date:"j F Y" }}
+
+{% for item in items %}{{ item.quantity }} x {{ item.product_name }} - {{ item.line_total }} RON
+{% endfor %}
+Subtotal: {{ order.subtotal }} RON
+{% if order.discount_total %}Discount{% if order.discount_code_text %} ({{ order.discount_code_text }}){% endif %}: -{{ order.discount_total }} RON
+{% endif %}Delivery: {% if order.delivery_cost %}{{ order.delivery_cost }} RON{% else %}Free{% endif %}
+Total: {{ order.total }} RON
+
+{% if label != "Order refunded" %}{{ order.delivery_method_name }}
+{{ order.shipping_full_name }}
+{{ order.shipping_street }}{% if order.shipping_street_line2 %}, {{ order.shipping_street_line2 }}{% endif %}
+{{ order.shipping_postal_code }} {{ order.shipping_city }}, {{ order.shipping_county }}
+{% endif %}
+View your order: {{ order_url }}
+
+This is a student project. No real products are sold.
+{% endautoescape %}
