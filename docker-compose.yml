@@ -1,3 +1,25 @@
+# The whole store: docker compose up --build
+# Only the database, for development without containers: docker compose up -d --wait db
+
+x-backend: &backend
+  build: ./backend
+  image: maison_noir_backend
+  init: true
+  environment:
+    # The database's address inside Docker; every other value comes from .env.
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+  volumes:
+    - ./.env:/.env:ro
+    # Product images, shared with development without containers.
+    - ./backend/media:/app/media
+
+x-after-setup: &after-setup
+  db:
+    condition: service_healthy
+  setup:
+    condition: service_completed_successfully
+
 services:
   db:
     image: postgres:17-alpine
@@ -15,6 +37,60 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Runs once at every start: creates missing tables and catalogue rows, never resets data.
+  setup:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_catalogue"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    depends_on: *after-setup
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/api/health/', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Closes unpaid payments and gives back their stock and discount uses.
+  payments-worker:
+    <<: *backend
+    restart: unless-stopped
+    command: python manage.py close_overdue_payments --every 5
+    depends_on: *after-setup
+
+  # Ships paid orders after five minutes and sends the emails.
+  orders-worker:
+    <<: *backend
+    restart: unless-stopped
+    command: python manage.py process_orders --every 15
+    depends_on: *after-setup
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
+    image: maison_noir_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
       interval: 5s
       timeout: 5s
       retries: 10
