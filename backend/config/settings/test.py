@@ -11,4 +11,6 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 STRIPE_SECRET_KEY = ""
 STRIPE_WEBHOOK_SECRET = ""
 
+# Emails stay in memory; nothing reaches Mailtrap.
+EMAIL_HOST_USER = EMAIL_HOST_PASSWORD = ""
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

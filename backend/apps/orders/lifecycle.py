@@ -16,6 +16,7 @@ Rules
 - Cancelling a paid order is a refund: the order stays Paid with payment_status
   refund_pending until the refund is confirmed; only then it becomes Cancelled and its
   stock is restored, exactly once. A failed refund returns it to a shippable Paid order.
+- Paid, Shipped, Delivered and a confirmed refund each save one email for the customer, sent later by the worker (B6).
 - Shipped and delivered orders cannot be cancelled in this project.
 
 Every function locks the order row (SELECT ... FOR UPDATE) and is idempotent: repeating
@@ -31,6 +32,7 @@ from django.utils import timezone
 
 from apps.discounts import services as discounts
 from apps.inventory import services as inventory
+from apps.notifications import services as notifications
 
 from .models import Order
 
@@ -110,6 +112,7 @@ def mark_paid(order, paid_at=None):
     order.payment_status = PaymentStatus.PAID
     order.paid_at = paid_at or timezone.now()
     order.save(update_fields=["status", "payment_status", "paid_at", "updated_at"])
+    notifications.queue(order, notifications.Type.CONFIRMATION)
     return True
 
 
@@ -143,6 +146,7 @@ def mark_shipped(order, shipped_at=None):
     order.status = Status.SHIPPED
     order.shipped_at = shipped_at or timezone.now()
     order.save(update_fields=["status", "shipped_at", "updated_at"])
+    notifications.queue(order, notifications.Type.SHIPPED)
     return True
 
 
@@ -157,6 +161,7 @@ def mark_delivered(order, delivered_at=None):
     order.status = Status.DELIVERED
     order.delivered_at = delivered_at or timezone.now()
     order.save(update_fields=["status", "delivered_at", "updated_at"])
+    notifications.queue(order, notifications.Type.DELIVERED)
     return True
 
 
@@ -218,6 +223,7 @@ def confirm_refund(order):
     order.payment_status = PaymentStatus.REFUNDED
     order.cancelled_at = timezone.now()
     order.save(update_fields=["status", "payment_status", "cancelled_at", "updated_at"])
+    notifications.queue(order, notifications.Type.REFUNDED)
     return True
 
 
