@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useAsync } from '../../hooks/useAsync'
-import { getStatisticsOrders } from '../../services/adminStatisticsService'
+import { getSalesStatistics } from '../../services/adminStatisticsService'
 import { isUnauthorized } from '../../services/errors'
-import type { StatisticsOrder } from '../../types/adminStatistics'
-import { calculateStatistics, formatBani } from '../../utils/statistics'
+import type { SalesStatistics as Statistics, UnitsSold } from '../../types/adminStatistics'
+import { formatPrice } from '../../utils/format'
+import { ORDER_STATE_LABEL } from '../../utils/orders'
+import { lastDays } from '../../utils/statistics'
 import { Panel } from '../ui/Panel'
 import { AdminError, AdminLoading } from './AdminStates'
 import { BarList } from './charts/BarList'
@@ -15,28 +17,14 @@ const PRODUCT_UNIT: [string, string] = ['product', 'products']
 
 /** Sales and orders of the last days. Refunded and unpaid orders do not count as sales. */
 export function SalesStatistics() {
-  const orders = useAsync(getStatisticsOrders, [])
-
-  if (orders.status === 'loading') return <AdminLoading label="Loading the statistics…" />
-  if (orders.status === 'error') {
-    // 401: <RequireAuth> redirects to the sign-in page.
-    if (isUnauthorized(orders.error)) return null
-    return <AdminError title="We couldn't load the statistics" onRetry={orders.retry} />
-  }
-  return <StatisticsPanels orders={orders.data} />
-}
-
-function StatisticsPanels({ orders }: { orders: StatisticsOrder[] }) {
   const [days, setDays] = useState(30)
-  const statistics = calculateStatistics(orders, days)
-  const figures = [
-    { label: 'Money earned', value: formatBani(statistics.earned) },
-    { label: 'Paid orders', value: String(statistics.paidOrders) },
-    { label: 'Average order', value: formatBani(statistics.averageOrder) },
-    { label: 'Products sold', value: String(statistics.productsSold) },
-    { label: 'Refunded', value: formatBani(statistics.refunded) },
-  ]
-  const noSales = <p className="text-sm text-espresso-soft">No sales in this period.</p>
+  const statistics = useAsync(() => getSalesStatistics(lastDays(days)), [days])
+  // While another period is loading, the previous one stays visible.
+  const [shown, setShown] = useState<Statistics | null>(null)
+  if (statistics.status === 'success' && statistics.data !== shown) setShown(statistics.data)
+
+  // 401: <RequireAuth> redirects to the sign-in page.
+  if (statistics.status === 'error' && isUnauthorized(statistics.error)) return null
 
   return (
     <section aria-labelledby="statistics-title" className="mt-14">
@@ -61,6 +49,44 @@ function StatisticsPanels({ orders }: { orders: StatisticsOrder[] }) {
         </div>
       </div>
 
+      {statistics.status === 'error' ? (
+        <AdminError title="We couldn't load the statistics" onRetry={statistics.retry} />
+      ) : shown ? (
+        <div
+          aria-busy={statistics.status === 'loading'}
+          className={`transition-opacity ${statistics.status === 'loading' ? 'opacity-50' : ''}`}
+        >
+          <StatisticsPanels statistics={shown} />
+        </div>
+      ) : (
+        <AdminLoading label="Loading the statistics…" />
+      )}
+    </section>
+  )
+}
+
+function unitRows(rows: UnitsSold[]) {
+  return rows.map(({ name, slug, units }) => ({ key: slug, label: name, value: units }))
+}
+
+function StatisticsPanels({ statistics }: { statistics: Statistics }) {
+  const { top_products: topProducts, categories, collections } = statistics
+  const figures = [
+    { label: 'Money earned', value: formatPrice(statistics.revenue) },
+    { label: 'Paid orders', value: String(statistics.order_count) },
+    { label: 'Average order', value: formatPrice(statistics.average_order_value) },
+    { label: 'Products sold', value: String(statistics.products_sold) },
+    { label: 'Refunded', value: formatPrice(statistics.refunded) },
+  ]
+  const states = statistics.orders_by_state.map(({ state, order_count }) => ({
+    key: state,
+    label: ORDER_STATE_LABEL[state],
+    value: order_count,
+  }))
+  const noSales = <p className="text-sm text-espresso-soft">No sales in this period.</p>
+
+  return (
+    <>
       <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
         {figures.map(({ label, value }) => (
           <div key={label} className="border border-line bg-ivory p-5 first:col-span-2 lg:first:col-span-1">
@@ -76,25 +102,25 @@ function StatisticsPanels({ orders }: { orders: StatisticsOrder[] }) {
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <div className="min-w-0 xl:col-span-2">
           <Panel title="Money earned per day, in lei">
-            <DailySalesChart days={statistics.daily} />
+            <DailySalesChart days={statistics.daily_sales} />
           </Panel>
         </div>
         <div className="flex min-w-0 flex-col gap-6 [&>section]:grow">
           <Panel title="Best-selling products">
-            {statistics.topProducts.length > 0 ? <TopProducts products={statistics.topProducts} /> : noSales}
+            {topProducts.length > 0 ? <TopProducts products={topProducts} /> : noSales}
           </Panel>
           <Panel title="Products sold by category">
-            {statistics.categories.length > 0 ? <BarList rows={statistics.categories} unit={PRODUCT_UNIT} /> : noSales}
+            {categories.length > 0 ? <BarList rows={unitRows(categories)} unit={PRODUCT_UNIT} /> : noSales}
           </Panel>
           <Panel title="Favourite collections">
-            {statistics.collections.length > 0 ? <BarList rows={statistics.collections} unit={PRODUCT_UNIT} /> : noSales}
+            {collections.length > 0 ? <BarList rows={unitRows(collections)} unit={PRODUCT_UNIT} /> : noSales}
           </Panel>
         </div>
         {/* The two columns are always equally tall. */}
         <Panel title="Orders by status" fill>
-          <BarList rows={statistics.states} unit={['order', 'orders']} fill />
+          <BarList rows={states} unit={['order', 'orders']} fill />
         </Panel>
       </div>
-    </section>
+    </>
   )
 }

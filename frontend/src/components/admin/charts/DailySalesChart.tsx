@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react'
-import { formatBani, roundMaximum, type DailySales } from '../../../utils/statistics'
-
-const dayLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+import type { DailySales } from '../../../types/adminStatistics'
+import { formatPrice } from '../../../utils/format'
+import { formatDay, roundMaximum } from '../../../utils/statistics'
 
 function ordersLabel(count: number): string {
   return `${count} ${count === 1 ? 'order' : 'orders'}`
@@ -11,7 +11,7 @@ function ordersLabel(count: number): string {
 export function DailySalesChart({ days }: { days: DailySales[] }) {
   const [active, setActive] = useState<number | null>(null)
   // The axis is in lei.
-  const maximum = Math.max(10, roundMaximum(Math.max(...days.map(({ earned }) => earned)) / 100))
+  const maximum = Math.max(10, roundMaximum(Math.max(...days.map(({ revenue }) => Number(revenue)))))
   const shown = active === null ? undefined : days[active]
   const position = active === null ? 0 : ((active + 0.5) / days.length) * 100
 
@@ -46,16 +46,16 @@ export function DailySalesChart({ days }: { days: DailySales[] }) {
             <div key={top} className="absolute inset-x-0 h-px bg-line" style={{ top: `${top}%` }} />
           ))}
           <div className="absolute inset-0 flex items-end">
-            {days.map(({ date, earned }, index) => (
+            {days.map(({ date, revenue }, index) => (
               <div
-                key={date.getTime()}
+                key={date}
                 className={`flex h-full flex-1 items-end justify-center px-px ${
                   index === active ? 'bg-champagne/25' : ''
                 }`}
               >
                 <div
                   className="w-full max-w-6 rounded-t bg-burgundy"
-                  style={{ height: `${(earned / 100 / maximum) * 100}%` }}
+                  style={{ height: `${(Number(revenue) / maximum) * 100}%` }}
                 />
               </div>
             ))}
@@ -66,15 +66,15 @@ export function DailySalesChart({ days }: { days: DailySales[] }) {
               // Stays inside the chart: the left edge at the first day, the right edge at the last one.
               style={{ left: `${position}%`, transform: `translateX(-${position}%)` }}
             >
-              <span className="block text-espresso-soft">{dayLabel.format(shown.date)}</span>
-              <span className="block font-semibold">{formatBani(shown.earned)}</span>
-              <span className="block text-espresso-soft">{ordersLabel(shown.orders)}</span>
+              <span className="block text-espresso-soft">{formatDay(shown.date)}</span>
+              <span className="block font-semibold">{formatPrice(shown.revenue)}</span>
+              <span className="block text-espresso-soft">{ordersLabel(shown.order_count)}</span>
             </div>
           )}
         </div>
         <div className="col-start-2 mt-2 flex justify-between text-xs text-espresso-soft">
           {[0, Math.floor((days.length - 1) / 2), days.length - 1].map((index) => (
-            <span key={index}>{dayLabel.format(days[index].date)}</span>
+            <span key={index}>{formatDay(days[index].date)}</span>
           ))}
         </div>
       </div>
@@ -91,13 +91,13 @@ export function DailySalesChart({ days }: { days: DailySales[] }) {
               </tr>
             </thead>
             <tbody>
-              {days.map(({ date, earned, orders }) => (
-                <tr key={date.getTime()} className="border-b border-line">
+              {days.map(({ date, revenue, order_count }) => (
+                <tr key={date} className="border-b border-line">
                   <th scope="row" className="py-2 font-normal">
-                    {dayLabel.format(date)}
+                    {formatDay(date)}
                   </th>
-                  <td className="py-2 text-right">{orders}</td>
-                  <td className="py-2 text-right">{formatBani(earned)}</td>
+                  <td className="py-2 text-right">{order_count}</td>
+                  <td className="py-2 text-right">{formatPrice(revenue)}</td>
                 </tr>
               ))}
             </tbody>

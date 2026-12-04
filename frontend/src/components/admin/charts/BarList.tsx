@@ -1,7 +1,11 @@
-import type { ChartRow } from '../../../utils/statistics'
+export interface BarListRow {
+  key: string
+  label: string
+  value: number
+}
 
 interface BarListProps {
-  rows: ChartRow[]
+  rows: BarListRow[]
   unit: [singular: string, plural: string]
   /** Shares the height of a filled panel equally between the rows. */
   fill?: boolean
