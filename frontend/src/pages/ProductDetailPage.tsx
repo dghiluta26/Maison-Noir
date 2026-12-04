@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { AddToBag } from '../components/cart/AddToBag'
+import { FavouriteButton } from '../components/catalog/FavouriteButton'
 import { ProductImageFrame } from '../components/catalog/ProductImageFrame'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -131,7 +132,13 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
               </>
             )}
           </p>
-          <h1 className="mt-3 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
+          {/* Inline and without a line break between them, so the heart stays next to the last word. */}
+          <div className="mt-3 font-serif text-4xl leading-tight whitespace-nowrap sm:text-5xl">
+            <h1 className="inline break-words whitespace-normal">{product.name}</h1>
+            <span className="inline-flex flex-col align-middle font-sans whitespace-normal">
+              <FavouriteButton product={product} />
+            </span>
+          </div>
           {product.tagline && (
             <p className="mt-3 font-serif text-xl text-espresso-soft italic">{product.tagline}</p>
           )}

@@ -12,6 +12,7 @@ const VISITOR_LINKS = [
 const ACCOUNT_LINKS = [
   { to: '/account', label: 'My account' },
   { to: '/account/orders', label: 'My orders' },
+  { to: '/account?tab=favourites', label: 'My favourites' },
 ]
 
 export function Footer() {

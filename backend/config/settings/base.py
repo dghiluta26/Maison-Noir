@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.inventory",
     "apps.reviews",
+    "apps.wishlist",
     "apps.discounts",
 ]
 

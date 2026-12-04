@@ -1,18 +1,17 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Favourites } from '../components/account/Favourites'
 import { OrderHistory } from '../components/account/OrderHistory'
 import { OrderStatusBadge } from '../components/account/OrderParts'
 import { SavedAddresses } from '../components/account/SavedAddresses'
-import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { useAuth } from '../hooks/useAuth'
-import { getFavourites } from '../services/accountService'
+import { useFavourites } from '../hooks/useFavourites'
 import { getMe } from '../services/authService'
 import { isUnauthorized } from '../services/errors'
 import { getOrders } from '../services/orderService'
 import type { User } from '../types/auth'
-import type { ProductSummary } from '../types/catalog'
 import type { Order } from '../types/checkout'
 
 const TABS = [
@@ -27,8 +26,7 @@ type TabId = (typeof TABS)[number]['id']
 /**
  * The customer's account (protected by <RequireAuth>).
  * Profile: live data from GET /api/auth/me/.
- * Saved addresses and order history: live data (see addressService, orderService).
- * Favourites: PREVIEW with mock data (see accountService).
+ * The other sections are live data too (see addressService, orderService, FavouritesProvider).
  * The open section is kept in the URL (?tab=orders) so links and Back work.
  */
 export function AccountPage() {
@@ -79,10 +77,10 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
   const requested = searchParams.get('tab')
   const tab: TabId = TABS.some((t) => t.id === requested) ? (requested as TabId) : 'profile'
 
-  const favourites = useAsync(() => getFavourites(), [user.id])
+  const favourites = useFavourites()
   const orders = useAsync(() => getOrders(), [user.id])
   const counts: Partial<Record<TabId, number>> = {
-    favourites: favourites.status === 'success' ? favourites.data.length : undefined,
+    favourites: favourites.status === 'ready' ? favourites.items.length : undefined,
     orders: orders.status === 'success' ? orders.data.length : undefined,
   }
 
@@ -119,19 +117,12 @@ function AccountView({ user, onSignOut }: { user: User; onSignOut: () => void })
           {tab === 'profile' && (
             <ProfilePanel
               user={user}
-              favourites={favourites.status === 'success' ? favourites.data : null}
+              favouritesCount={counts.favourites ?? null}
               orders={orders.status === 'success' ? orders.data : null}
             />
           )}
           {tab === 'addresses' && <SavedAddresses userId={user.id} />}
-          {tab === 'favourites' && (
-            <>
-              <PreviewNote />
-              {favourites.status === 'loading' && <ProductGridSkeleton count={4} />}
-              {favourites.status === 'error' && <SectionError onRetry={favourites.retry} />}
-              {favourites.status === 'success' && <FavouritesPanel favourites={favourites.data} />}
-            </>
-          )}
+          {tab === 'favourites' && <Favourites />}
           {tab === 'orders' && (
             <>
               {orders.status === 'loading' && <OrdersSkeleton />}
@@ -203,8 +194,8 @@ function AccountHeader({ user, onSignOut }: { user: User; onSignOut: () => void 
   )
 }
 
-function ProfilePanel(props: { user: User; favourites: ProductSummary[] | null; orders: Order[] | null }) {
-  const { user, favourites, orders } = props
+function ProfilePanel(props: { user: User; favouritesCount: number | null; orders: Order[] | null }) {
+  const { user, favouritesCount, orders } = props
   const details = [
     { label: 'First name', value: user.first_name },
     { label: 'Last name', value: user.last_name },
@@ -246,7 +237,7 @@ function ProfilePanel(props: { user: User; favourites: ProductSummary[] | null; 
           title="Favourites"
           to="/account?tab=favourites"
           linkLabel="View favourites"
-          value={favourites ? `${favourites.length} saved` : '…'}
+          value={favouritesCount !== null ? `${favouritesCount} saved` : '…'}
         >
           Pieces you would like to return to.
         </SummaryCard>
@@ -268,21 +259,6 @@ function SummaryCard(props: { title: string; value: string; to: string; linkLabe
   )
 }
 
-function FavouritesPanel({ favourites }: { favourites: ProductSummary[] }) {
-  if (favourites.length === 0) {
-    return (
-      <div className="border border-line bg-ivory px-6 py-12 text-center">
-        <p className="font-serif text-2xl">No favourites yet</p>
-        <p className="mt-2 text-sm text-espresso-soft">Save the pieces you love and find them here later.</p>
-        <Link to="/products" className="btn-primary mt-8">
-          Discover the collections
-        </Link>
-      </div>
-    )
-  }
-  return <ProductGrid products={favourites} />
-}
-
 function SectionError({ onRetry }: { onRetry: () => void }) {
   return (
     <StatusMessage
@@ -296,16 +272,6 @@ function SectionError({ onRetry }: { onRetry: () => void }) {
     >
       Please check your connection and try again.
     </StatusMessage>
-  )
-}
-
-/** Honest label for the demo: favourites use sample data for now. */
-function PreviewNote() {
-  return (
-    <p className="mb-8 border-l-2 border-champagne bg-ivory px-4 py-3 text-xs text-espresso-soft">
-      <span className="font-semibold tracking-[0.18em] text-espresso uppercase">Preview</span> — this section shows
-      sample data. Saving favourites will be connected in a later release.
-    </p>
   )
 }
 

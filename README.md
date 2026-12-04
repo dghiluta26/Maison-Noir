@@ -81,6 +81,7 @@ The store includes:
 - webhook-based payment confirmation
 - stock management
 - customer order history
+- favourites that can be moved to the shopping bag
 - custom administration dashboard
 - responsive design
 - automated tests
@@ -292,9 +293,8 @@ Frontend structure:
 
 ```text
 frontend/src/
-├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (orders, refunds, addresses), admin (administration panel) and ui building blocks
-├── context/      # AuthProvider: the logged-in user for the whole app (read it with useAuth())
-├── mocks/        # TEMPORARY sample favourites for the account preview; only accountService imports it
+├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (orders, refunds, addresses, favourites), admin (administration panel) and ui building blocks
+├── context/      # state for the whole app: AuthProvider (useAuth), CartProvider (useCart), FavouritesProvider (useFavourites)
 ├── pages/        # one component per route
 ├── services/     # the only layer that talks to the API (catalogue, auth, account, administration, API errors)
 ├── hooks/        # reusable React hooks (e.g. useAsync for loading/error states)
@@ -374,7 +374,7 @@ Status values:
 | B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | In progress: statistics API with any date interval done; the dashboard (7, 30 or 90 days) still has to use it and offer a custom interval |
 | B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Denis (backend), Alexia (checkout and admin pages) | In progress: backend done (codes, checks, uses, admin API); missing the code field at checkout and the admin page |
 | B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Not assigned | Planned |
-| B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Not assigned | In progress: account page design with sample favourites; missing the wishlist API |
+| B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Alexia | Done: favourites saved in the account, hearts on product cards and pages, moved to the bag within the stock limits |
 
 Bonus points count only once A1–A12 work, up to a maximum of 20. Order of work agreed at P2: B1, B6, B2, B3, then B4, B5, B7.
 

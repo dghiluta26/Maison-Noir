@@ -1,7 +1,9 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
 import { useCart } from '../../hooks/useCart'
+import { useFavourites } from '../../hooks/useFavourites'
 import { useScrolledPast } from '../../hooks/useScrolledPast'
+import { HeartIcon } from '../ui/HeartIcon'
 
 /** On the homepage the header appears after scrolling this many pixels. */
 const HOME_REVEAL_OFFSET = 80
@@ -41,15 +43,38 @@ export function Header() {
           MAISON NOIR
         </Link>
 
-        <nav aria-label="Main" className="flex items-center gap-4 sm:gap-8">
+        <nav aria-label="Main" className="flex items-center gap-4 sm:gap-8 md:gap-5 lg:gap-8">
           <NavLink to="/products" className={navLinkClass}>
             Shop
           </NavLink>
           <AccountNav />
+          <FavouritesLink />
           <BagLink />
         </nav>
       </div>
     </header>
+  )
+}
+
+/** Heart with the number of favourites. On phones, the favourites are on the account page and in the footer. */
+function FavouritesLink() {
+  const { items } = useFavourites()
+  const { pathname, search } = useLocation()
+  const isActive = pathname === '/account' && new URLSearchParams(search).get('tab') === 'favourites'
+
+  return (
+    <Link
+      to="/account?tab=favourites"
+      aria-label={items.length === 1 ? 'Favourites, 1 product' : `Favourites, ${items.length} products`}
+      className={`${navLinkClass({ isActive })} hidden items-center gap-1.5 sm:inline-flex`}
+    >
+      <HeartIcon filled={items.length > 0} className="size-4" />
+      {items.length > 0 && (
+        <span aria-hidden="true" className="text-champagne">
+          {items.length}
+        </span>
+      )}
+    </Link>
   )
 }
 
