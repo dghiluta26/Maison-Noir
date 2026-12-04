@@ -400,6 +400,8 @@ The command is safe to run repeatedly: it only creates what is missing (matched 
 
 To restore the original seed values on a **disposable demo database only**, run `python manage.py seed_catalogue --reset` (it asks you to type `reset` to confirm; add `--no-input` to skip the question).
 
+For a demo database, set `DEMO_ADMIN_PASSWORD` in your local `.env` and run `python manage.py seed_catalogue --demo`. This also creates the demo admin, two discount codes and sample reviews. Existing accounts, discounts and reviews are preserved on reruns.
+
 Optionally, create an admin account for the administration panel and for the Django admin at http://localhost:8000/admin/ (you will be asked for email, first name, last name and password):
 
 ```bash
