@@ -10,7 +10,7 @@ import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { getProduct } from '../services/catalogService'
 import { isNotFound } from '../services/errors'
-import type { ProductDetail } from '../types/catalog'
+import type { ProductDetail, ProductRating } from '../types/catalog'
 import { isLimitedEdition, LOW_STOCK_THRESHOLD } from '../utils/catalog'
 import { formatPrice } from '../utils/format'
 import { formatReviewCount } from '../utils/reviews'
@@ -65,7 +65,16 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
     product.images.findIndex((img) => img.is_primary),
   )
   const [selectedIndex, setSelectedIndex] = useState(primaryIndex)
+  const [rating, setRating] = useState<ProductRating>(product)
   const selectedImage = product.images[selectedIndex] ?? product.primary_image
+
+  async function refreshRating() {
+    try {
+      setRating(await getProduct(product.slug))
+    } catch {
+      // The old average stays until the page is opened again.
+    }
+  }
 
   return (
     <div className="page-container py-8 sm:py-12">
@@ -146,15 +155,15 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           {product.tagline && (
             <p className="mt-3 font-serif text-xl text-espresso-soft italic">{product.tagline}</p>
           )}
-          {product.rating_average !== null && (
+          {rating.rating_average !== null && (
             <a
               href="#reviews"
               onClick={showReviews}
               className="mt-4 inline-flex items-center gap-2 text-sm hover:text-burgundy"
             >
-              <Stars rating={product.rating_average} />
-              <span aria-hidden="true">{product.rating_average.toFixed(1)}</span>
-              <span className="underline underline-offset-4">{formatReviewCount(product.review_count)}</span>
+              <Stars rating={rating.rating_average} />
+              <span aria-hidden="true">{rating.rating_average.toFixed(1)}</span>
+              <span className="underline underline-offset-4">{formatReviewCount(rating.review_count)}</span>
             </a>
           )}
           <p className="mt-5 text-xl font-semibold">
@@ -190,7 +199,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         </section>
       </div>
 
-      <Reviews product={product} />
+      <Reviews product={product} rating={rating} onReviewed={() => void refreshRating()} />
       <Recommendations slug={product.slug} />
     </div>
   )

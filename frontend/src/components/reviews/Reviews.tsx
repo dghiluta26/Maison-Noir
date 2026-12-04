@@ -1,15 +1,28 @@
 import { useState } from 'react'
 import { useAsync } from '../../hooks/useAsync'
 import { getReviews } from '../../services/reviewService'
-import type { Paginated, ProductDetail } from '../../types/catalog'
+import type { Paginated, ProductDetail, ProductRating } from '../../types/catalog'
 import type { Review } from '../../types/review'
 import { formatDate } from '../../utils/orders'
 import { formatReviewCount } from '../../utils/reviews'
 import { Stars } from './Stars'
+import { WriteReview } from './WriteReview'
+
+interface ReviewsProps {
+  product: ProductDetail
+  /** Current rating: it changes when the customer adds a review. */
+  rating: ProductRating
+  onReviewed: () => void
+}
 
 /** "Reviews" section of the product page. */
-export function Reviews({ product }: { product: ProductDetail }) {
+export function Reviews({ product, rating, onReviewed }: ReviewsProps) {
   const reviews = useAsync(() => getReviews(product.slug), [product.slug])
+
+  function handleReviewed() {
+    reviews.retry()
+    onReviewed()
+  }
 
   return (
     <section
@@ -22,16 +35,17 @@ export function Reviews({ product }: { product: ProductDetail }) {
           <h2 id="reviews-title" tabIndex={-1} className="outline-none text-3xl sm:text-4xl">
             Reviews
           </h2>
-          {product.rating_average !== null && (
+          {rating.rating_average !== null && (
             <>
-              <p className="mt-4 font-serif text-5xl">{product.rating_average.toFixed(1)}</p>
-              <Stars rating={product.rating_average} className="mt-2 h-5" />
-              <p className="mt-2 text-sm text-espresso-soft">{formatReviewCount(product.review_count)}</p>
+              <p className="mt-4 font-serif text-5xl">{rating.rating_average.toFixed(1)}</p>
+              <Stars rating={rating.rating_average} className="mt-2 h-5" />
+              <p className="mt-2 text-sm text-espresso-soft">{formatReviewCount(rating.review_count)}</p>
             </>
           )}
         </div>
 
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-8">
+          <WriteReview slug={product.slug} onReviewed={handleReviewed} />
           {reviews.status === 'loading' && (
             <p role="status" className="text-sm text-espresso-soft">
               Loading reviews…
@@ -45,7 +59,11 @@ export function Reviews({ product }: { product: ProductDetail }) {
               </button>
             </div>
           )}
-          {reviews.status === 'success' && <ReviewList slug={product.slug} first={reviews.data} />}
+          {reviews.status === 'success' && (
+            <div>
+              <ReviewList slug={product.slug} first={reviews.data} />
+            </div>
+          )}
         </div>
       </div>
     </section>
