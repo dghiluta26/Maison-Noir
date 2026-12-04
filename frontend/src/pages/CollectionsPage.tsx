@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { CollectionSlideshow } from '../components/catalog/CollectionSlideshow'
 import { LimitedEditions } from '../components/catalog/LimitedEditions'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -15,17 +16,22 @@ export function CollectionsPage() {
     <>
       <title>The collections — MAISON NOIR</title>
 
-      <header className="border-b-3 border-champagne bg-burgundy">
-        <div className="page-container py-16 sm:py-20">
-          <h1 className="text-4xl text-ivory sm:text-6xl">The collections</h1>
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-taupe">
-            Each one begins in a Parisian room, at a certain hour. It may become a fragrance, a candle, a diffuser or an
-            object to keep.
-          </p>
-        </div>
+      {collections.status === 'loading' && (
+        <div aria-hidden="true" className="aspect-video bg-burgundy lg:aspect-auto lg:h-[max(50dvh,24rem)]" />
+      )}
+      {collections.status === 'success' && (
+        <CollectionSlideshow collections={collections.data.filter((collection) => collection.image)} />
+      )}
+
+      <header className="page-container grid gap-4 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12 lg:py-14">
+        <h1 className="text-4xl sm:text-5xl">The collections</h1>
+        <p className="max-w-2xl font-serif text-xl leading-relaxed">
+          Each one begins in a Parisian room, at a certain hour. It may become a fragrance, a candle, a diffuser or an
+          object to keep.
+        </p>
       </header>
 
-      <div className="page-container py-12 sm:py-16">
+      <div className="page-container pb-12 sm:pb-16">
         {collections.status === 'loading' && <CollectionsSkeleton />}
         {collections.status === 'error' && (
           <StatusMessage
