@@ -444,3 +444,27 @@ def test_command_closes_overdue_payments(fake, new_order, capsys):
 def test_command_without_a_key_explains_the_problem(db):
     with pytest.raises(CommandError, match="test key"):
         call_command("close_overdue_payments")
+
+
+def test_command_keeps_running_without_a_key_or_database(db, monkeypatch, capsys):
+    from django.db import OperationalError
+
+    from apps.payments.management.commands import close_overdue_payments as command
+
+    runs = []
+
+    def run(self):
+        runs.append(1)
+        if len(runs) == 1:
+            raise PaymentsNotConfigured("no test key")
+        if len(runs) == 2:
+            raise OperationalError
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(command.Command, "run_once", run)
+    monkeypatch.setattr(command, "close_old_connections", lambda: None)
+    monkeypatch.setattr(command.time, "sleep", lambda seconds: None)
+    call_command("close_overdue_payments", "--every", "5")
+
+    assert len(runs) == 3
+    assert "no test key" in capsys.readouterr().err
