@@ -9,14 +9,14 @@ interface CategoryNavProps {
   categoryLink: (slug: string) => To
 }
 
-/** Links to the page of each category. */
+/** Links to the page of each category, and to the collections. */
 export function CategoryNav({ categories, current, categoryLink }: CategoryNavProps) {
   const links = [
     { slug: '', name: 'All' },
     ...categories,
   ]
   return (
-    <nav aria-label="Categories" className="mt-8">
+    <nav aria-label="Categories and collections" className="mt-8">
       <ul className="flex flex-wrap gap-x-7 gap-y-2">
         {links.map(({ slug, name }) => (
           <li key={slug}>
@@ -33,6 +33,15 @@ export function CategoryNav({ categories, current, categoryLink }: CategoryNavPr
             </Link>
           </li>
         ))}
+        {/* Another page, not a filter of this one. */}
+        <li className="sm:border-l sm:border-taupe sm:pl-7">
+          <Link
+            to="/collections"
+            className="inline-block border-b border-transparent py-1.5 text-xs font-semibold tracking-[0.14em] text-espresso-soft uppercase transition-colors hover:text-burgundy"
+          >
+            Collections
+          </Link>
+        </li>
       </ul>
     </nav>
   )
