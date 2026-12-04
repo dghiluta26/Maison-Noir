@@ -1,67 +1,83 @@
 import { useState } from 'react'
 import { useAsync } from '../../hooks/useAsync'
-import { getStatisticsOrders } from '../../services/adminStatisticsService'
+import { getSalesStatistics } from '../../services/adminStatisticsService'
 import { isUnauthorized } from '../../services/errors'
-import type { StatisticsOrder } from '../../types/adminStatistics'
-import { calculateStatistics, formatBani } from '../../utils/statistics'
+import type { SalesStatistics as Statistics, UnitsSold } from '../../types/adminStatistics'
+import { formatPrice } from '../../utils/format'
+import { ORDER_STATE_LABEL } from '../../utils/orders'
+import { formatDay, lastDays } from '../../utils/statistics'
 import { Panel } from '../ui/Panel'
 import { AdminError, AdminLoading } from './AdminStates'
 import { BarList } from './charts/BarList'
 import { DailySalesChart } from './charts/DailySalesChart'
 import { TopProducts } from './charts/TopProducts'
+import { PeriodPicker } from './PeriodPicker'
 
-const PERIODS = [7, 30, 90]
+const DEFAULT_DAYS = 30
 const PRODUCT_UNIT: [string, string] = ['product', 'products']
 
-/** Sales and orders of the last days. Refunded and unpaid orders do not count as sales. */
+/** Sales and orders of a period. Refunded and unpaid orders do not count as sales. */
 export function SalesStatistics() {
-  const orders = useAsync(getStatisticsOrders, [])
+  const [period, setPeriod] = useState(() => lastDays(DEFAULT_DAYS))
+  const statistics = useAsync(() => getSalesStatistics(period), [period.from, period.to])
+  // While another period is loading, the previous one stays visible.
+  const [shown, setShown] = useState<Statistics | null>(null)
+  if (statistics.status === 'success' && statistics.data !== shown) setShown(statistics.data)
 
-  if (orders.status === 'loading') return <AdminLoading label="Loading the statistics…" />
-  if (orders.status === 'error') {
-    // 401: <RequireAuth> redirects to the sign-in page.
-    if (isUnauthorized(orders.error)) return null
-    return <AdminError title="We couldn't load the statistics" onRetry={orders.retry} />
-  }
-  return <StatisticsPanels orders={orders.data} />
-}
-
-function StatisticsPanels({ orders }: { orders: StatisticsOrder[] }) {
-  const [days, setDays] = useState(30)
-  const statistics = calculateStatistics(orders, days)
-  const figures = [
-    { label: 'Money earned', value: formatBani(statistics.earned) },
-    { label: 'Paid orders', value: String(statistics.paidOrders) },
-    { label: 'Average order', value: formatBani(statistics.averageOrder) },
-    { label: 'Products sold', value: String(statistics.productsSold) },
-    { label: 'Refunded', value: formatBani(statistics.refunded) },
-  ]
-  const noSales = <p className="text-sm text-espresso-soft">No sales in this period.</p>
+  // 401: <RequireAuth> redirects to the sign-in page.
+  if (statistics.status === 'error' && isUnauthorized(statistics.error)) return null
 
   return (
     <section aria-labelledby="statistics-title" className="mt-14">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <h2 id="statistics-title" className="text-3xl">
-          Statistics
-        </h2>
-        <div role="group" aria-label="Period" className="flex border border-line bg-ivory">
-          {PERIODS.map((period) => (
-            <button
-              key={period}
-              type="button"
-              aria-pressed={period === days}
-              onClick={() => setDays(period)}
-              className={`cursor-pointer px-4 py-2 text-xs font-semibold ${
-                period === days ? 'bg-espresso text-ivory' : 'hover:text-burgundy'
-              }`}
-            >
-              {period} days
-            </button>
-          ))}
-        </div>
-      </div>
+      <h2 id="statistics-title" className="text-3xl">
+        Statistics
+      </h2>
+      <PeriodPicker period={period} onChange={setPeriod} />
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
+      {statistics.status === 'error' ? (
+        <AdminError title="We couldn't load the statistics" onRetry={statistics.retry} />
+      ) : shown ? (
+        <div
+          aria-busy={statistics.status === 'loading'}
+          className={`transition-opacity ${statistics.status === 'loading' ? 'opacity-50' : ''}`}
+        >
+          <StatisticsPanels statistics={shown} />
+        </div>
+      ) : (
+        <AdminLoading label="Loading the statistics…" />
+      )}
+    </section>
+  )
+}
+
+function unitRows(rows: UnitsSold[]) {
+  return rows.map(({ name, slug, units }) => ({ key: slug, label: name, value: units }))
+}
+
+function StatisticsPanels({ statistics }: { statistics: Statistics }) {
+  const { top_products: topProducts, categories, collections } = statistics
+  const figures = [
+    { label: 'Money earned', value: formatPrice(statistics.revenue) },
+    { label: 'Paid orders', value: String(statistics.order_count) },
+    { label: 'Average order', value: formatPrice(statistics.average_order_value) },
+    { label: 'Products sold', value: String(statistics.products_sold) },
+    { label: 'Refunded', value: formatPrice(statistics.refunded) },
+  ]
+  const states = statistics.orders_by_state.map(({ state, order_count }) => ({
+    key: state,
+    label: ORDER_STATE_LABEL[state],
+    value: order_count,
+  }))
+  const noSales = <p className="text-sm text-espresso-soft">No sales in this period.</p>
+
+  return (
+    <>
+      <p aria-live="polite" className="mt-6 font-serif text-xl">
+        {statistics.from === statistics.to
+          ? formatDay(statistics.from)
+          : `${formatDay(statistics.from)} – ${formatDay(statistics.to)}`}
+      </p>
+      <dl className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
         {figures.map(({ label, value }) => (
           <div key={label} className="border border-line bg-ivory p-5 first:col-span-2 lg:first:col-span-1">
             <dt className="text-xs text-espresso-soft">{label}</dt>
@@ -76,25 +92,25 @@ function StatisticsPanels({ orders }: { orders: StatisticsOrder[] }) {
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <div className="min-w-0 xl:col-span-2">
           <Panel title="Money earned per day, in lei">
-            <DailySalesChart days={statistics.daily} />
+            <DailySalesChart days={statistics.daily_sales} />
           </Panel>
         </div>
         <div className="flex min-w-0 flex-col gap-6 [&>section]:grow">
           <Panel title="Best-selling products">
-            {statistics.topProducts.length > 0 ? <TopProducts products={statistics.topProducts} /> : noSales}
+            {topProducts.length > 0 ? <TopProducts products={topProducts} /> : noSales}
           </Panel>
           <Panel title="Products sold by category">
-            {statistics.categories.length > 0 ? <BarList rows={statistics.categories} unit={PRODUCT_UNIT} /> : noSales}
+            {categories.length > 0 ? <BarList rows={unitRows(categories)} unit={PRODUCT_UNIT} /> : noSales}
           </Panel>
           <Panel title="Favourite collections">
-            {statistics.collections.length > 0 ? <BarList rows={statistics.collections} unit={PRODUCT_UNIT} /> : noSales}
+            {collections.length > 0 ? <BarList rows={unitRows(collections)} unit={PRODUCT_UNIT} /> : noSales}
           </Panel>
         </div>
         {/* The two columns are always equally tall. */}
         <Panel title="Orders by status" fill>
-          <BarList rows={statistics.states} unit={['order', 'orders']} fill />
+          <BarList rows={states} unit={['order', 'orders']} fill />
         </Panel>
       </div>
-    </section>
+    </>
   )
 }

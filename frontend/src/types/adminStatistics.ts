@@ -1,20 +1,44 @@
-import type { ProductImage } from './catalog'
 import type { OrderState } from '../utils/orders'
+import type { ProductImage } from './catalog'
 
-/** One order as the statistics need it. `paid_at` and `items` are empty unless it is a kept sale. */
-export interface StatisticsOrder {
-  created_at: string
-  paid_at: string | null
-  state: OrderState
-  payment_status: 'unpaid' | 'paid' | 'refund_pending' | 'refunded'
-  total: string
-  items: StatisticsItem[]
+/** Both days are included: "2026-11-30". */
+export interface Period {
+  from: string
+  to: string
 }
 
-export interface StatisticsItem {
+export interface DailySales {
+  /** Day in the store's time zone: "2026-11-30". */
+  date: string
+  revenue: string
+  order_count: number
+}
+
+export interface TopProduct {
   sku: string
   name: string
-  quantity: number
-  line_total: string
-  product: { slug: string; category: string; collection: string; image: ProductImage | null } | null
+  units: number
+  revenue: string
+  product: { slug: string; primary_image: ProductImage | null }
+}
+
+export interface UnitsSold {
+  name: string
+  slug: string
+  units: number
+}
+
+/** GET /api/admin/dashboard/. Money is a decimal string in RON. */
+export interface SalesStatistics extends Period {
+  currency: 'RON'
+  revenue: string
+  order_count: number
+  average_order_value: string
+  products_sold: number
+  refunded: string
+  daily_sales: DailySales[]
+  top_products: TopProduct[]
+  categories: UnitsSold[]
+  collections: UnitsSold[]
+  orders_by_state: { state: OrderState; order_count: number }[]
 }
