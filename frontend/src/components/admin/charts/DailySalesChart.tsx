@@ -12,6 +12,11 @@ export function DailySalesChart({ days }: { days: DailySales[] }) {
   const [active, setActive] = useState<number | null>(null)
   // The axis is in lei.
   const maximum = Math.max(10, roundMaximum(Math.max(...days.map(({ revenue }) => Number(revenue)))))
+  // Two years: the labels of the axis need the year.
+  const withYear = days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4)
+  const labels = [...new Set([0, Math.floor((days.length - 1) / 2), days.length - 1])]
+  // Thin columns have no room for a gap.
+  const gap = days.length > 100 ? '' : 'px-px'
   const shown = active === null ? undefined : days[active]
   const position = active === null ? 0 : ((active + 0.5) / days.length) * 100
 
@@ -49,7 +54,7 @@ export function DailySalesChart({ days }: { days: DailySales[] }) {
             {days.map(({ date, revenue }, index) => (
               <div
                 key={date}
-                className={`flex h-full flex-1 items-end justify-center px-px ${
+                className={`flex h-full min-w-0 flex-1 items-end justify-center ${gap} ${
                   index === active ? 'bg-champagne/25' : ''
                 }`}
               >
@@ -72,9 +77,11 @@ export function DailySalesChart({ days }: { days: DailySales[] }) {
             </div>
           )}
         </div>
-        <div className="col-start-2 mt-2 flex justify-between text-xs text-espresso-soft">
-          {[0, Math.floor((days.length - 1) / 2), days.length - 1].map((index) => (
-            <span key={index}>{formatDay(days[index].date)}</span>
+        <div
+          className={`col-start-2 mt-2 flex text-xs ${labels.length === 1 ? 'justify-center' : 'justify-between'} text-espresso-soft`}
+        >
+          {labels.map((index) => (
+            <span key={index}>{formatDay(days[index].date, withYear)}</span>
           ))}
         </div>
       </div>

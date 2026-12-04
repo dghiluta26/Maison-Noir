@@ -5,20 +5,21 @@ import { isUnauthorized } from '../../services/errors'
 import type { SalesStatistics as Statistics, UnitsSold } from '../../types/adminStatistics'
 import { formatPrice } from '../../utils/format'
 import { ORDER_STATE_LABEL } from '../../utils/orders'
-import { lastDays } from '../../utils/statistics'
+import { formatDay, lastDays } from '../../utils/statistics'
 import { Panel } from '../ui/Panel'
 import { AdminError, AdminLoading } from './AdminStates'
 import { BarList } from './charts/BarList'
 import { DailySalesChart } from './charts/DailySalesChart'
 import { TopProducts } from './charts/TopProducts'
+import { PeriodPicker } from './PeriodPicker'
 
-const PERIODS = [7, 30, 90]
+const DEFAULT_DAYS = 30
 const PRODUCT_UNIT: [string, string] = ['product', 'products']
 
-/** Sales and orders of the last days. Refunded and unpaid orders do not count as sales. */
+/** Sales and orders of a period. Refunded and unpaid orders do not count as sales. */
 export function SalesStatistics() {
-  const [days, setDays] = useState(30)
-  const statistics = useAsync(() => getSalesStatistics(lastDays(days)), [days])
+  const [period, setPeriod] = useState(() => lastDays(DEFAULT_DAYS))
+  const statistics = useAsync(() => getSalesStatistics(period), [period.from, period.to])
   // While another period is loading, the previous one stays visible.
   const [shown, setShown] = useState<Statistics | null>(null)
   if (statistics.status === 'success' && statistics.data !== shown) setShown(statistics.data)
@@ -28,26 +29,10 @@ export function SalesStatistics() {
 
   return (
     <section aria-labelledby="statistics-title" className="mt-14">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <h2 id="statistics-title" className="text-3xl">
-          Statistics
-        </h2>
-        <div role="group" aria-label="Period" className="flex border border-line bg-ivory">
-          {PERIODS.map((period) => (
-            <button
-              key={period}
-              type="button"
-              aria-pressed={period === days}
-              onClick={() => setDays(period)}
-              className={`cursor-pointer px-4 py-2 text-xs font-semibold ${
-                period === days ? 'bg-espresso text-ivory' : 'hover:text-burgundy'
-              }`}
-            >
-              {period} days
-            </button>
-          ))}
-        </div>
-      </div>
+      <h2 id="statistics-title" className="text-3xl">
+        Statistics
+      </h2>
+      <PeriodPicker period={period} onChange={setPeriod} />
 
       {statistics.status === 'error' ? (
         <AdminError title="We couldn't load the statistics" onRetry={statistics.retry} />
@@ -87,7 +72,12 @@ function StatisticsPanels({ statistics }: { statistics: Statistics }) {
 
   return (
     <>
-      <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
+      <p aria-live="polite" className="mt-6 font-serif text-xl">
+        {statistics.from === statistics.to
+          ? formatDay(statistics.from)
+          : `${formatDay(statistics.from)} – ${formatDay(statistics.to)}`}
+      </p>
+      <dl className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
         {figures.map(({ label, value }) => (
           <div key={label} className="border border-line bg-ivory p-5 first:col-span-2 lg:first:col-span-1">
             <dt className="text-xs text-espresso-soft">{label}</dt>
