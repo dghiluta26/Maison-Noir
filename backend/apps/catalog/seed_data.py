@@ -14,6 +14,21 @@ descriptions as they are written, starting with Midnight in Paris and
 Fleur de Minuit. Optional fields that are left out stay empty.
 """
 
+DEMO_REVIEWERS = [
+    ("alexia@gmail.com", "Alexia", "Dinca"),
+    ("mara@example.com", "Mara", "Ionescu"),
+    ("elena@example.com", "Elena", "Pop"),
+]
+
+DEMO_REVIEWS = [
+    ("MN-AH-P", "alexia@gmail.com", 5, "I love it! Feels like The Weeknd's songs in Paris"),
+    ("MN-AH-P", "mara@example.com", 4, "I reach for this on evenings out. It settles nicely after the first spray."),
+    ("MN-GH-P", "mara@example.com", 5, "Warm and easy to wear. I keep reaching for it on sunny afternoons."),
+    ("MN-GH-P", "elena@example.com", 4, "I like the opening most. The scent sits close to my skin after a few hours."),
+    ("MN-CC-C", "mara@example.com", 5, "It makes my kitchen smell like a little cafe on a Sunday morning."),
+    ("MN-CC-C", "elena@example.com", 4, "Lovely on the coffee table. The scent is more noticeable in my smaller room."),
+]
+
 CATEGORIES = [
     {"name": 'Fine Fragrances', "slug": 'fine-fragrances', "sort_order": 1},
     {"name": 'Scented Candles', "slug": 'scented-candles', "sort_order": 2},

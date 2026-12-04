@@ -19,16 +19,23 @@ Default (safe) mode — run it as often as you like, e.g. on every start-up:
 images, discarding live edits to those rows. It asks for confirmation unless
 --no-input is given. Products that are not in the seed data are never touched.
 """
+import os
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from django.contrib.auth.hashers import make_password
 from django.core.files import File
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.catalog import seed_data
 from apps.catalog.models import Category, Collection, Product, ProductImage
+from apps.discounts.models import DiscountCode
+from apps.reviews.models import Review
+from apps.users.models import User
 
 SEED_IMAGES_DIR = Path(seed_data.__file__).resolve().parent / "seed_images"
 RESET_CONFIRMATION = "reset"
@@ -42,6 +49,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
+            "--demo",
+            action="store_true",
+            help="Also seed demo accounts, discount codes and reviews.",
+        )
+        parser.add_argument(
             "--reset",
             action="store_true",
             help="Restore seeded rows and images to the seed values (overwrites live edits).",
@@ -54,12 +66,17 @@ class Command(BaseCommand):
             help="Do not ask for confirmation before --reset.",
         )
 
-    def handle(self, *args, reset=False, interactive=True, **options):
+    def handle(self, *args, demo=False, reset=False, interactive=True, **options):
         if reset and interactive and not self._confirm_reset():
             self.stdout.write("Reset cancelled; nothing was changed.")
             return
         with transaction.atomic():
-            self._seed(reset)
+            admin_password = os.environ.get("DEMO_ADMIN_PASSWORD") if demo else None
+            if demo and not admin_password:
+                raise CommandError("Set DEMO_ADMIN_PASSWORD before running the demo seed.")
+            products_by_sku = self._seed(reset)
+            if demo:
+                self._seed_demo(products_by_sku, admin_password)
 
     def _confirm_reset(self):
         self.stdout.write(
@@ -70,6 +87,49 @@ class Command(BaseCommand):
         )
         answer = input(f"Type '{RESET_CONFIRMATION}' to continue: ")
         return answer.strip().lower() == RESET_CONFIRMATION
+
+    def _seed_demo(self, products_by_sku, admin_password):
+        admin_email = "alexiadinca04@gmail.com"
+        User.objects.get_or_create(
+            email=admin_email,
+            defaults={
+                "first_name": "Alexia",
+                "last_name": "Dinca",
+                "role": User.Role.ADMIN,
+                "is_staff": True,
+                "is_superuser": True,
+                "password": lambda: make_password(admin_password),
+            },
+        )
+        expires_at = timezone.now() + timedelta(days=365)
+        for code, value in (("WELCOME10", 10), ("NOIR15", 15)):
+            DiscountCode.objects.get_or_create(
+                code=code,
+                defaults={
+                    "type": DiscountCode.Type.PERCENTAGE,
+                    "value": value,
+                    "expires_at": expires_at,
+                    "max_uses": 1000,
+                },
+            )
+
+        reviewers = {}
+        for email, first_name, last_name in seed_data.DEMO_REVIEWERS:
+            reviewers[email], _ = User.objects.get_or_create(
+                email=email,
+                defaults={
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "password": lambda: make_password(None),
+                },
+            )
+        for sku, email, rating, comment in seed_data.DEMO_REVIEWS:
+            Review.objects.get_or_create(
+                product=products_by_sku[sku],
+                user=reviewers[email],
+                defaults={"rating": rating, "comment": comment},
+            )
+        self.stdout.write(self.style.SUCCESS("Demo accounts, discount codes and reviews seeded."))
 
     def _seed(self, reset):
         sync = self._reset_rows if reset else self._create_missing_rows
@@ -104,6 +164,8 @@ class Command(BaseCommand):
                 f"categories, {Collection.objects.count()} collections, {Product.objects.count()} products."
             )
         )
+
+        return products_by_sku
 
     # --- rows -----------------------------------------------------------------
 
