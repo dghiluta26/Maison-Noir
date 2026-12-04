@@ -75,7 +75,7 @@ The store includes:
 - text search
 - shopping cart
 - user registration and authentication
-- saved delivery address
+- saved delivery addresses
 - checkout with multiple delivery methods
 - discount codes at checkout
 - Stripe sandbox payment flow
@@ -85,7 +85,8 @@ The store includes:
 - favourites that can be moved to the shopping bag
 - recommendations of similar products
 - ratings and reviews from customers who bought the product
-- custom administration dashboard
+- order emails, with automatic shipping of paid orders
+- custom administration panel with a sales dashboard
 - responsive design
 - automated tests
 
@@ -138,6 +139,130 @@ maison-noir/
 ├── .env.example         # Template for local environment variables
 └── README.md
 ```
+
+---
+
+## Architecture
+
+### Components
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>React store and /admin"]
+    API["Django REST API"]
+    DB[("PostgreSQL")]
+    PW["payments worker<br/>overdue payments"]
+    OW["orders worker<br/>emails, automatic shipping"]
+    Stripe["Stripe test mode"]
+    Mail["Mailtrap test inbox"]
+
+    Browser -->|"JSON, access token"| API
+    Browser -->|"card details, Stripe form"| Stripe
+    API --> DB
+    API -->|"payments, refunds"| Stripe
+    Stripe -->|"signed webhook"| API
+    PW --> DB
+    PW --> Stripe
+    OW --> DB
+    OW -->|"SMTP"| Mail
+```
+
+### Database
+
+```mermaid
+erDiagram
+    users ||--o{ addresses : saves
+    users ||--o| carts : has
+    users ||--o{ orders : places
+    users ||--o{ reviews : writes
+    users ||--o{ wishlist_items : keeps
+    categories ||--o{ products : groups
+    collections ||--o{ products : groups
+    products ||--o{ product_images : shows
+    products ||--o{ cart_items : "is in"
+    products ||--o{ wishlist_items : "is in"
+    products ||--o{ reviews : receives
+    products ||--o{ order_items : "is sold as"
+    products ||--o{ stock_reservations : "is reserved by"
+    carts ||--o{ cart_items : contains
+    delivery_methods ||--o{ orders : delivers
+    discount_codes |o--o{ orders : lowers
+    discount_codes ||--o{ discount_uses : counts
+    orders ||--o| discount_uses : holds
+    orders ||--|{ order_items : contains
+    orders ||--o{ payments : "is paid by"
+    orders ||--o{ stock_reservations : reserves
+    orders ||--o{ notifications : sends
+    webhook_events {
+        string stripe_event_id UK
+        string event_type
+        datetime processed_at
+    }
+```
+
+`webhook_events` remembers the Stripe events already processed. Orders keep copies of names, prices and the address, so later changes in the catalogue do not affect them.
+
+### Payment
+
+```mermaid
+sequenceDiagram
+    actor C as Customer
+    participant S as Store (React)
+    participant A as API (Django)
+    participant D as PostgreSQL
+    participant P as Stripe
+
+    C->>S: Continue to payment
+    S->>A: POST /api/orders/ (address, delivery, code)
+    A->>D: Check stock and code, save order (New, Unpaid)
+    A-->>S: Order number and totals
+    S->>A: POST /api/payments/intent/
+    A->>D: Reserve stock
+    A->>P: Create PaymentIntent (order total)
+    A-->>S: Client secret
+    C->>P: Card details, in Stripe's form
+    alt Card declined
+        P-->>S: Error, the order stays Unpaid
+    else Card accepted
+        P-->>S: Accepted, the store waits for the server
+        P->>A: Signed webhook payment_intent.succeeded
+        A->>D: Once only: order Paid, stock decreased
+        S->>A: GET /api/orders/{number}/
+        A-->>S: Paid
+    end
+```
+
+### API endpoints
+
+All paths start with `/api`. Errors are JSON. The refresh token is an httpOnly cookie; the access token is sent as `Authorization: Bearer`.
+
+| Access | Endpoint | Methods |
+|---|---|---|
+| Public | `/health/` | GET |
+| Public | `/categories/`, `/categories/{slug}/`, `/collections/`, `/collections/{slug}/` | GET |
+| Public | `/products/`, `/products/{slug}/`, `/products/{slug}/recommendations/` | GET |
+| Public | `/products/{slug}/reviews/` | GET (POST: buyers) |
+| Public | `/delivery-methods/` | GET |
+| Public | `/cart/quote/` | POST |
+| Public | `/auth/register/`, `/auth/login/`, `/auth/refresh/`, `/auth/logout/` | POST |
+| Stripe signature | `/payments/webhook/` | POST |
+| Customer | `/auth/me/` | GET |
+| Customer | `/addresses/`, `/addresses/{id}/` | GET, POST; GET, PUT, PATCH, DELETE |
+| Customer | `/addresses/{id}/default/` | POST |
+| Customer | `/cart/` | GET |
+| Customer | `/cart/items/`, `/cart/items/{id}/` | POST; PATCH, DELETE |
+| Customer | `/cart/merge/` | POST |
+| Customer | `/orders/`, `/orders/{number}/` | GET, POST; GET |
+| Customer | `/orders/quote/`, `/orders/{number}/cancel/` | POST |
+| Customer | `/payments/intent/` | POST |
+| Customer | `/products/{slug}/reviews/mine/` | GET |
+| Customer | `/wishlist/`, `/wishlist/{id}/`, `/wishlist/{id}/move-to-cart/` | GET, POST; DELETE; POST |
+| Administrator | `/admin/dashboard/` | GET |
+| Administrator | `/admin/orders/`, `/admin/orders/{number}/`, `/admin/orders/{number}/status/` | GET; GET; POST |
+| Administrator | `/admin/products/`, `/admin/categories/`, `/admin/collections/`, `/admin/discount-codes/` (and one item) | GET, POST; GET, PUT, PATCH, DELETE |
+| Administrator | `/admin/products/{slug}/images/`, `/admin/products/{slug}/images/{id}/` | POST; PATCH, DELETE |
+| Administrator | `/admin/reviews/`, `/admin/reviews/{id}/` | GET; GET, PATCH |
+| Administrator | `/admin/customers/`, `/admin/customers/{id}/` | GET |
 
 ---
 
@@ -414,7 +539,7 @@ Status values:
 | A9 | Administration panel: separate admin role; product and category CRUD with image upload; order list filterable by status with transitions New → Paid → Shipped → Delivered, or Cancelled | Denis | Done: React admin panel for orders (filters, status changes, refunds), products, categories and collections (with image upload) and customers (read-only) |
 | A10 | Basic security: server-side validation, CSRF protection, ORM or parameterised queries; admin pages and API endpoints blocked on the server for regular users | Denis | Done: server-side validation, ORM, CSRF middleware, origin check and SameSite refresh cookie; admin API returns 401 to visitors and 403 to customers; every API route is covered by a security test |
 | A11 | Responsive design: all customer-facing pages usable on a 360 px wide screen | Alexia | Done: customer pages checked from 320 px to 1280 px |
-| A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | Done: 1040 backend tests run with `pytest`, including cart, totals, payment confirmation, simultaneous actions and whole customer and administrator scenarios |
+| A12 | Automated tests: at least 10 tests, run with a single command, covering at least the cart, total calculation and payment confirmation | Denis | Done: 1041 backend tests run with `pytest`, including cart, totals, payment confirmation, simultaneous actions and whole customer and administrator scenarios; also 73 component tests (`npm test`) and 16 end-to-end runs in a real browser (`npm run test:e2e`) |
 
 ### Bonus features (B1–B7)
 
