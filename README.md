@@ -57,7 +57,7 @@ Primary responsibilities:
 | Email Testing | Mailtrap (test inbox) |
 | Backend Testing | pytest + pytest-django |
 | Frontend Checks | TypeScript + oxlint |
-| Frontend and End-to-End Testing | Vitest, React Testing Library and Playwright (planned) |
+| Frontend and End-to-End Testing | Vitest, React Testing Library and Playwright |
 | Local Environment | Docker Compose |
 | Version Control | GitHub |
 
@@ -327,7 +327,13 @@ Other commands (run from `frontend/`):
 npm run build     # type-check (tsc) and build the production bundle into frontend/dist
 npm run preview   # serve the production build locally
 npm run lint      # lint the source code with oxlint
+npm test          # component tests (Vitest and React Testing Library)
+npm run test:e2e  # end-to-end tests in a real browser (Playwright)
 ```
+
+The component tests need no server. The end-to-end tests need the Python dependencies of step 4, PostgreSQL running, and the test browser, installed once with `npx playwright install chromium`. They start their own API (port 8001) and store (port 5174), with the temporary database `test_maison_noir_e2e`, so they can run beside the store and never touch its data.
+
+Stripe is replaced by a stand-in during the end-to-end tests: the card form is simulated and the test sends the signed payment event itself. Real Stripe test payments are checked by hand.
 
 Frontend structure:
 
