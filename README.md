@@ -83,6 +83,7 @@ The store includes:
 - customer order history
 - favourites that can be moved to the shopping bag
 - recommendations of similar products
+- ratings and reviews from customers who bought the product
 - custom administration dashboard
 - responsive design
 - automated tests
@@ -294,7 +295,7 @@ Frontend structure:
 
 ```text
 frontend/src/
-├── components/   # layout (Header, Footer), catalog (ProductCard, grid), auth (AuthCard, RequireAuth), account (orders, refunds, addresses, favourites), admin (administration panel) and ui building blocks
+├── components/   # layout (Header, Footer), catalog (ProductCard, grid), reviews (ratings, list and form), auth (AuthCard, RequireAuth), account (orders, refunds, addresses, favourites), admin (administration panel) and ui building blocks
 ├── context/      # state for the whole app: AuthProvider (useAuth), CartProvider (useCart), FavouritesProvider (useFavourites)
 ├── pages/        # one component per route
 ├── services/     # the only layer that talks to the API (catalogue, auth, account, administration, API errors)
@@ -371,7 +372,7 @@ Status values:
 |---:|---|---|---|---|
 | B1 | Filtered search: combinable filters by category, price range and availability, sorting by price and date added, filters kept in the URL | 5 | Denis (API), Alexia (interface) | Done: search, category, price range, availability and sorting combined in the shop and kept in the URL |
 | B2 | Recommendations: "Similar products" or "Frequently bought together", computed from data (category, attributes or orders) | 4 | Alexia | Done: similar products on every product page, computed from collection, category, price and stock |
-| B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Not assigned | In progress: reviews API, average rating and moderation API done; missing the interface |
+| B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Denis (API), Alexia (interface) | Done: buyers review products on the product page, average rating in the catalogue, administrators hide reviews or show them again |
 | B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | Done: dashboard with daily sales, top 5 products and average order value for the last 7, 30 or 90 days or any dates, calculated by the server |
 | B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Denis (backend), Alexia (checkout and admin pages) | In progress: backend done (codes, checks, uses, admin API); missing the code field at checkout and the admin page |
 | B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Not assigned | Planned |
