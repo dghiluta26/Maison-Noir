@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+</head>
+<body style="margin:0;padding:0;background:#ebe3d7;color:#2a211e;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ message }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ebe3d7;">
+<tr><td align="center" style="padding:32px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#f7f4ef;">
+
+<tr><td align="center" style="background:#641f32;padding:40px 24px 36px;">
+<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:32px;line-height:38px;letter-spacing:6px;color:#f7f4ef;">MAISON NOIR</div>
+<div style="width:48px;height:1px;line-height:1px;font-size:1px;background:#c5a77b;margin:18px auto 0;">&nbsp;</div>
+</td></tr>
+
+<tr><td align="center" style="padding:44px 32px 8px;">
+<div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#641f32;">{{ label }}</div>
+<h1 style="margin:14px 0 18px;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:34px;line-height:40px;font-weight:normal;color:#2a211e;">{{ title }}</h1>
+<p style="margin:0 0 6px;font-size:15px;line-height:25px;color:#534b47;">Dear {{ order.shipping_full_name }},</p>
+<p style="margin:0;font-size:15px;line-height:25px;color:#534b47;">{{ message }}</p>
+</td></tr>
+
+<tr><td style="padding:32px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #d8cfc5;border-bottom:1px solid #d8cfc5;">
+<tr>
+<td style="padding:16px 0;font-size:13px;line-height:20px;color:#534b47;">Order<br><strong style="color:#2a211e;">{{ order.number }}</strong></td>
+<td align="right" style="padding:16px 0;font-size:13px;line-height:20px;color:#534b47;">Placed on<br><strong style="color:#2a211e;">{{ order.created_at|date:"j F Y" }}</strong></td>
+</tr>
+</table>
+</td></tr>
+
+<tr><td style="padding:12px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{% for item in items %}<tr>
+<td style="padding:16px 12px 16px 0;border-bottom:1px solid #e5ddd3;">
+<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:19px;line-height:25px;color:#2a211e;">{{ item.product_name }}</div>
+<div style="font-size:13px;line-height:20px;color:#534b47;">{{ item.quantity }} &times; {{ item.unit_price }} RON</div>
+</td>
+<td align="right" valign="top" style="padding:19px 0 16px;border-bottom:1px solid #e5ddd3;font-size:14px;line-height:20px;white-space:nowrap;">{{ item.line_total }} RON</td>
+</tr>{% endfor %}
+</table>
+</td></tr>
+
+<tr><td style="padding:18px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:28px;color:#534b47;">
+<tr><td>Subtotal</td><td align="right">{{ order.subtotal }} RON</td></tr>
+{% if order.discount_total %}<tr><td>Discount{% if order.discount_code_text %} ({{ order.discount_code_text }}){% endif %}</td><td align="right" style="color:#641f32;">&minus;{{ order.discount_total }} RON</td></tr>{% endif %}
+<tr><td>Delivery</td><td align="right">{% if order.delivery_cost %}{{ order.delivery_cost }} RON{% else %}Free{% endif %}</td></tr>
+<tr><td style="padding-top:10px;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:22px;color:#2a211e;">Total</td><td align="right" style="padding-top:10px;font-size:17px;font-weight:bold;color:#2a211e;">{{ order.total }} RON</td></tr>
+</table>
+</td></tr>
+
+{% if label != "Order refunded" %}<tr><td style="padding:32px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ede4d8;">
+<tr><td style="padding:22px 24px;font-size:14px;line-height:23px;color:#534b47;">
+<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#641f32;padding-bottom:8px;">{{ order.delivery_method_name }}</div>
+{{ order.shipping_full_name }}<br>
+{{ order.shipping_street }}{% if order.shipping_street_line2 %}, {{ order.shipping_street_line2 }}{% endif %}<br>
+{{ order.shipping_postal_code }} {{ order.shipping_city }}, {{ order.shipping_county }}
+</td></tr>
+</table>
+</td></tr>{% endif %}
+
+<tr><td align="center" style="padding:36px 32px 48px;">
+<a href="{{ order_url }}" style="display:inline-block;background:#641f32;color:#f7f4ef;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:16px 34px;">View your order</a>
+</td></tr>
+
+<tr><td align="center" style="background:#2a211e;padding:26px 24px;font-size:12px;line-height:20px;color:#b8a99a;">
+MAISON NOIR<br>This is a student project. No real products are sold.
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
