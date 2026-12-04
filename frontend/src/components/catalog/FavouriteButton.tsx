@@ -17,6 +17,8 @@ export function FavouriteButton({ product, onPicture = false }: FavouriteButtonP
   const { status, items, add, remove } = useFavourites()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
+  // A heart just emptied stays empty until the pointer leaves it.
+  const [justRemoved, setJustRemoved] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -33,6 +35,7 @@ export function FavouriteButton({ product, onPicture = false }: FavouriteButtonP
     if (pending) return
     setPending(true)
     setFailed(false)
+    setJustRemoved(Boolean(saved))
     try {
       await (saved ? remove(saved) : add(product.id))
     } catch {
@@ -49,12 +52,16 @@ export function FavouriteButton({ product, onPicture = false }: FavouriteButtonP
         disabled={status === 'loading'}
         aria-label={`${action}: ${product.name}`}
         onClick={() => void handleClick()}
+        onPointerLeave={() => setJustRemoved(false)}
         title={action}
-        className={`flex items-center justify-center text-burgundy ${
-          onPicture ? 'size-9 rounded-full bg-ivory/85 transition-colors hover:bg-ivory sm:size-10' : '-mr-2 size-11'
+        className={`group/heart inline-flex items-center justify-center text-burgundy ${
+          onPicture ? 'size-9 rounded-full bg-ivory/85 transition-colors hover:bg-ivory sm:size-10' : 'size-11'
         }`}
       >
-        <HeartIcon filled={filled} className={onPicture ? 'size-5' : 'size-7'} />
+        <HeartIcon
+          filled={filled}
+          className={`transition-[fill] duration-200 ${justRemoved ? '' : 'group-hover/heart:fill-current'} ${onPicture ? 'size-5' : 'size-7'}`}
+        />
       </button>
       {failed && (
         <p role="alert" className="bg-ivory px-2 py-1 text-xs text-burgundy">

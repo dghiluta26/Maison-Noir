@@ -132,11 +132,12 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
               </>
             )}
           </p>
-          <div className="mt-3 flex items-start justify-between gap-4">
-            <h1 className="min-w-0 text-4xl leading-tight break-words sm:text-5xl">{product.name}</h1>
-            <div className="flex shrink-0 flex-col items-end gap-2">
+          {/* Inline and without a line break between them, so the heart stays next to the last word. */}
+          <div className="mt-3 font-serif text-4xl leading-tight whitespace-nowrap sm:text-5xl">
+            <h1 className="inline break-words whitespace-normal">{product.name}</h1>
+            <span className="inline-flex flex-col align-middle font-sans whitespace-normal">
               <FavouriteButton product={product} />
-            </div>
+            </span>
           </div>
           {product.tagline && (
             <p className="mt-3 font-serif text-xl text-espresso-soft italic">{product.tagline}</p>
