@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ProductSummary } from '../../types/catalog'
 import { isLimitedEdition, isLowStock } from '../../utils/catalog'
 import { formatPrice } from '../../utils/format'
+import { ProductRating } from '../reviews/ProductRating'
 import { FavouriteButton } from './FavouriteButton'
 import { ProductImageFrame } from './ProductImageFrame'
 
@@ -58,6 +59,7 @@ export function ProductCard({ product, unavailable = false, heart = true }: Prod
           <p className="text-sm text-espresso-soft">{product.collection.name}</p>
         )}
         <p className="pt-1 text-sm font-semibold">{formatPrice(product.price)}</p>
+        <ProductRating product={product} />
       </div>
     </>
   )

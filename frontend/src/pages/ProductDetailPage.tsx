@@ -1,16 +1,19 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { AddToBag } from '../components/cart/AddToBag'
 import { FavouriteButton } from '../components/catalog/FavouriteButton'
 import { ProductImageFrame } from '../components/catalog/ProductImageFrame'
 import { Recommendations } from '../components/catalog/Recommendations'
+import { Reviews } from '../components/reviews/Reviews'
+import { Stars } from '../components/reviews/Stars'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { getProduct } from '../services/catalogService'
 import { isNotFound } from '../services/errors'
-import type { ProductDetail } from '../types/catalog'
+import type { ProductDetail, ProductRating } from '../types/catalog'
 import { isLimitedEdition, LOW_STOCK_THRESHOLD } from '../utils/catalog'
 import { formatPrice } from '../utils/format'
+import { formatReviewCount } from '../utils/reviews'
 
 export function ProductDetailPage() {
   const { slug = '' } = useParams()
@@ -62,7 +65,16 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
     product.images.findIndex((img) => img.is_primary),
   )
   const [selectedIndex, setSelectedIndex] = useState(primaryIndex)
+  const [rating, setRating] = useState<ProductRating>(product)
   const selectedImage = product.images[selectedIndex] ?? product.primary_image
+
+  async function refreshRating() {
+    try {
+      setRating(await getProduct(product.slug))
+    } catch {
+      // The old average stays until the page is opened again.
+    }
+  }
 
   return (
     <div className="page-container py-8 sm:py-12">
@@ -143,6 +155,17 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           {product.tagline && (
             <p className="mt-3 font-serif text-xl text-espresso-soft italic">{product.tagline}</p>
           )}
+          {rating.rating_average !== null && (
+            <a
+              href="#reviews"
+              onClick={showReviews}
+              className="mt-4 inline-flex items-center gap-2 text-sm hover:text-burgundy"
+            >
+              <Stars rating={rating.rating_average} />
+              <span aria-hidden="true">{rating.rating_average.toFixed(1)}</span>
+              <span className="underline underline-offset-4">{formatReviewCount(rating.review_count)}</span>
+            </a>
+          )}
           <p className="mt-5 text-xl font-semibold">
             {formatPrice(product.price)}
             {product.size && <span className="ml-3 text-sm font-normal text-espresso-soft">{product.size}</span>}
@@ -176,9 +199,17 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         </section>
       </div>
 
+      <Reviews product={product} rating={rating} onReviewed={() => void refreshRating()} />
       <Recommendations slug={product.slug} />
     </div>
   )
+}
+
+/** The router moves back to the top on a "#" link, so the page is scrolled here. */
+function showReviews(event: MouseEvent) {
+  event.preventDefault()
+  document.getElementById('reviews')?.scrollIntoView()
+  document.getElementById('reviews-title')?.focus({ preventScroll: true })
 }
 
 /** Shop page filtered by one category. */

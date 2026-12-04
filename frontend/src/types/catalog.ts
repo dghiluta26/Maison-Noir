@@ -63,8 +63,15 @@ export interface ProductImage {
   is_primary: boolean
 }
 
+/** Rating of a product, from its visible reviews. */
+export interface ProductRating {
+  /** One decimal, e.g. 4.3; null without reviews. */
+  rating_average: number | null
+  review_count: number
+}
+
 /** Product as shown in the catalogue grid (GET /api/products/). */
-export interface ProductSummary {
+export interface ProductSummary extends ProductRating {
   id: number
   /** Catalogue code, e.g. "MN-AH-P". */
   sku: string

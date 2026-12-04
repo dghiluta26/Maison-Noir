@@ -1,7 +1,7 @@
 /** Administration catalogue types. They mirror the admin API (role "admin" only). */
-import type { ProductDetail } from './catalog'
+import type { ProductDetail, ProductRating } from './catalog'
 
-export interface AdminProduct extends ProductDetail {
+export interface AdminProduct extends Omit<ProductDetail, keyof ProductRating> {
   is_active: boolean
   created_at: string
   updated_at: string
