@@ -134,16 +134,52 @@ Main product categories:
 maison-noir/
 ├── backend/             # Django + Django REST Framework API
 ├── frontend/            # React + TypeScript storefront (Vite)
-├── docker-compose.yml   # Local PostgreSQL service
+├── docker-compose.yml   # Database, API, workers and store
 ├── .env.example         # Template for local environment variables
 └── README.md
 ```
 
 ---
 
+## Run Everything with Docker
+
+Only Git and Docker Desktop are needed:
+
+```bash
+git clone <repository-url>
+cd Maison-Noir
+cp .env.example .env
+docker compose up --build -d --wait
+docker compose exec backend python manage.py createsuperuser
+```
+
+Before the fourth command, set at least `POSTGRES_PASSWORD` and `DJANGO_SECRET_KEY` in `.env`. The Stripe and Mailtrap values are optional: without them the store works, but payments are unavailable and emails are only printed in the log of `orders-worker`. The last command creates the administrator.
+
+| Service | What it does |
+|---|---|
+| `db` | PostgreSQL; its data is kept in a Docker volume |
+| `setup` | Runs once at every start: creates missing tables and catalogue rows, never resets data |
+| `backend` | API on http://localhost:8000 |
+| `frontend` | Store on http://localhost:5173 |
+| `payments-worker` | Closes overdue payments every 5 minutes |
+| `orders-worker` | Ships paid orders and sends emails every 15 seconds |
+
+To receive payments, also keep `stripe listen` running on your computer ([Stripe test payments](#6-stripe-test-payments)).
+
+```bash
+docker compose ps                    # state of every service
+docker compose logs -f backend       # follow a log
+docker compose up --build -d --wait  # after changing the code
+docker compose down                  # stop; the data is kept
+```
+
+After changing only `.env`, add `--force-recreate`. Ports 5173, 8000 and 5432 must be free, so stop the development servers below first. `docker compose down -v` deletes the database.
+
+---
+
 ## Quick Start
 
-For a project that is already installed (first time: follow [Local Setup](#local-setup)). Keep commands 2 to 6 running, each in its own terminal, from the project folder:
+For development without containers, when the project is already installed (first time: follow [Local Setup](#local-setup)). Keep commands 2 to 6 running, each in its own terminal, from the project folder:
 
 ```powershell
 docker compose up -d --wait db
