@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { AddToBag } from '../components/cart/AddToBag'
 import { FavouriteButton } from '../components/catalog/FavouriteButton'
 import { ProductImageFrame } from '../components/catalog/ProductImageFrame'
+import { Recommendations } from '../components/catalog/Recommendations'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
 import { getProduct } from '../services/catalogService'
@@ -174,6 +175,8 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           <ProductFacts product={product} />
         </section>
       </div>
+
+      <Recommendations slug={product.slug} />
     </div>
   )
 }
