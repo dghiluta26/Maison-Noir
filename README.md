@@ -372,7 +372,7 @@ Status values:
 | B2 | Recommendations: "Similar products" or "Frequently bought together", computed from data (category, attributes or orders) | 4 | Not assigned | Planned |
 | B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Not assigned | In progress: reviews API, average rating and moderation API done; missing the interface |
 | B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | In progress: statistics API with any date interval done; the dashboard (7, 30 or 90 days) still has to use it and offer a custom interval |
-| B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Not assigned | Planned |
+| B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Denis (backend), Alexia (checkout and admin pages) | In progress: backend done (codes, checks, uses, admin API); missing the code field at checkout and the admin page |
 | B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Not assigned | Planned |
 | B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Alexia | Done: favourites saved in the account, hearts on product cards and pages, moved to the bag within the stock limits |
 

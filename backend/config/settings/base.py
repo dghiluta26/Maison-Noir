@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.reviews",
     "apps.wishlist",
+    "apps.discounts",
 ]
 
 # Custom user model (CUSTOMERS entity + role). Must be set before the first migration.

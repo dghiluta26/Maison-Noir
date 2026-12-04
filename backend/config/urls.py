@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/admin/", include("apps.catalog.admin_urls")),
     path("api/admin/", include("apps.orders.admin_urls")),
     path("api/admin/", include("apps.reviews.admin_urls")),
+    path("api/admin/", include("apps.discounts.admin_urls")),
 ]
 
 if settings.DEBUG:

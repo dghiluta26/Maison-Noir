@@ -15,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.discounts.services import DiscountError
 from apps.payments.refunds import RefundNotPossible, RefundUnavailable
 from apps.payments.services import PaymentProcessing, PaymentUnavailable
 from apps.payments.stripe_client import PaymentsNotConfigured
@@ -31,6 +32,8 @@ def _error_response(error):
         return Response({"address_id": [str(error)]}, status=status.HTTP_400_BAD_REQUEST)
     if isinstance(error, checkout.DeliveryMethodNotFound):
         return Response({"delivery_method_id": [str(error)]}, status=status.HTTP_400_BAD_REQUEST)
+    if isinstance(error, DiscountError):
+        return Response({"discount_code": [str(error)], "code": error.code}, status=status.HTTP_400_BAD_REQUEST)
     data = {"code": error.code, "detail": str(error)}
     if isinstance(error, checkout.CartNotReady):
         data["items"] = error.items()
@@ -45,7 +48,7 @@ class OrderQuoteView(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             quote = checkout.quote(request.user, **serializer.validated_data)
-        except checkout.CheckoutError as error:
+        except (checkout.CheckoutError, DiscountError) as error:
             return _error_response(error)
         return Response(quote_data(quote, request))
 
@@ -68,7 +71,7 @@ class OrderListView(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             order, created = checkout.create_order(request.user, **serializer.validated_data)
-        except checkout.CheckoutError as error:
+        except (checkout.CheckoutError, DiscountError) as error:
             return _error_response(error)
         return Response(
             CustomerOrderSerializer(order, context={"request": request}).data,

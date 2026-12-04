@@ -1,6 +1,6 @@
 """
 Order API serializers. Requests carry only the ids of the chosen address and
-delivery method; every amount in a response is calculated by apps.orders.checkout.
+delivery method and the text of a discount code; every amount in a response is calculated by apps.orders.checkout.
 """
 from rest_framework import serializers
 
@@ -18,6 +18,11 @@ class QuoteInputSerializer(serializers.Serializer):
     """Body of POST /orders/quote/."""
 
     delivery_method_id = serializers.IntegerField(min_value=1)
+    # Optional; empty or null is the same as no code.
+    discount_code = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=50)
+
+    def validate_discount_code(self, value):
+        return value or ""
 
 
 class OrderInputSerializer(QuoteInputSerializer):
@@ -46,6 +51,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
+    # The saved text; empty when no code was used.
+    discount_code = serializers.CharField(source="discount_code_text", read_only=True)
 
     class Meta:
         model = Order
@@ -65,6 +72,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "shipping_country",
             "items",
             "subtotal",
+            "discount_code",
             "discount_total",
             "delivery_cost",
             "total",
@@ -123,6 +131,7 @@ def quote_data(quote, request):
         "items": cart["items"],
         "item_count": cart["item_count"],
         "delivery_method": DeliveryMethodSerializer(quote.delivery_method).data,
+        "discount_code": quote.discount_code.code if quote.discount_code else "",
         "subtotal": f"{quote.subtotal:.2f}",
         "discount_total": f"{quote.discount_total:.2f}",
         "delivery_cost": f"{quote.delivery_cost:.2f}",
