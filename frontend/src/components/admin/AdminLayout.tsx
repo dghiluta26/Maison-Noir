@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
+import { BackButton } from './BackButton'
 import { ADMIN_SECTIONS } from './sections'
 
 const menuLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -71,6 +72,7 @@ export function AdminLayout() {
       </header>
 
       <main id="main" className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+        <BackButton />
         <Outlet />
       </main>
       <ScrollRestoration />
