@@ -16,6 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.discounts.services import DiscountError
 from apps.inventory.services import InsufficientStock
 from apps.orders.models import Order
 
@@ -38,7 +39,7 @@ class PaymentIntentView(APIView):
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
         except InsufficientStock as error:
             return _error(error, status.HTTP_409_CONFLICT, items=[shortage.as_dict() for shortage in error.shortages])
-        except (services.OrderNotPayable, services.PaymentProcessing) as error:
+        except (services.OrderNotPayable, services.PaymentProcessing, DiscountError) as error:
             return _error(error, status.HTTP_409_CONFLICT)
         except services.PaymentUnavailable as error:
             return _error(error, status.HTTP_503_SERVICE_UNAVAILABLE)

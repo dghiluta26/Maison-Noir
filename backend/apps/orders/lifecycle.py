@@ -12,7 +12,7 @@ Rules
   an administrator can never set Paid by hand (it is not in `allowed_transitions`).
 - paid -> shipped -> delivered by an administrator (3.3) or the shipping job (B6);
   shipping is blocked while a refund is pending.
-- Cancelling an unpaid order releases its stock reservation; physical stock is untouched.
+- Cancelling an unpaid order releases its stock reservation and discount use; physical stock is untouched.
 - Cancelling a paid order is a refund: the order stays Paid with payment_status
   refund_pending until the refund is confirmed; only then it becomes Cancelled and its
   stock is restored, exactly once. A failed refund returns it to a shippable Paid order.
@@ -29,6 +29,7 @@ held during a network request; `cancellation.cancel_order` (2.6) runs the steps 
 from django.db import transaction
 from django.utils import timezone
 
+from apps.discounts import services as discounts
 from apps.inventory import services as inventory
 
 from .models import Order
@@ -104,6 +105,7 @@ def mark_paid(order, paid_at=None):
         raise PaymentForCancelledOrder(f"Order {order.number} was cancelled before the payment was confirmed.")
 
     inventory.consume_for_order(order)
+    discounts.use_for_order(order)
     order.status = Status.PAID
     order.payment_status = PaymentStatus.PAID
     order.paid_at = paid_at or timezone.now()
@@ -115,12 +117,13 @@ def mark_paid(order, paid_at=None):
 def payment_session_expired(order):
     """
     The order's payment was closed, so its PaymentIntent can no longer be paid (2.4).
-    Releases the reservation; the order stays New, so the customer can try again.
+    Releases the reservation and the discount use; the order stays New, so the customer can try again.
     Returns the number of reservations released.
     """
     order = _lock(order)
     if order.status != Status.NEW:
         return 0
+    discounts.release_for_order(order)
     return inventory.release_for_order(order)
 
 
@@ -175,6 +178,7 @@ def cancel_unpaid_order(order):
     if order.status != Status.NEW:
         raise InvalidTransition(order, "cancel it as unpaid")
     inventory.release_for_order(order)
+    discounts.release_for_order(order)
     order.status = Status.CANCELLED
     order.cancelled_at = timezone.now()
     order.save(update_fields=["status", "cancelled_at", "updated_at"])

@@ -57,6 +57,11 @@ class Order(models.Model):
     shipping_county = models.CharField(max_length=100)
     shipping_postal_code = models.CharField(max_length=6)
     shipping_country = models.CharField(max_length=2, default="RO")
+    # Discount code (B5): the text is the snapshot shown on the order.
+    discount_code = models.ForeignKey(
+        "discounts.DiscountCode", on_delete=models.PROTECT, null=True, blank=True, related_name="orders"
+    )
+    discount_code_text = models.CharField(max_length=30, blank=True)
 
     # Money (RON). total = subtotal - discount_total + delivery_cost
     currency = models.CharField(max_length=3, default="RON", editable=False)

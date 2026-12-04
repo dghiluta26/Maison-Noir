@@ -2,12 +2,13 @@
 Checkout service: server quote and order creation (spec A5; P3 plan 2.3).
 
 Every amount is calculated here from the customer's saved cart, the current
-product prices and the delivery method; the browser only sends the ids of the
-chosen address and delivery method.
+product prices, the discount code and the delivery method; the browser only sends
+the text of the code and the ids of the chosen address and delivery method.
 
 A created order is New / Unpaid. The cart is kept (it is cleared only after a
 confirmed payment, 2.5) and no stock is reserved here: the payment step calls
 inventory.reserve_for_order before it opens the Stripe PaymentIntent (2.4).
+One use of the discount code is held from this moment (B5).
 """
 from dataclasses import dataclass
 from decimal import Decimal
@@ -17,6 +18,8 @@ from django.db import transaction
 from apps.cart.models import Cart
 from apps.cart.services import CartLine, LineStatus, get_cart
 from apps.delivery.models import DeliveryMethod
+from apps.discounts import services as discounts
+from apps.discounts.models import DiscountCode
 from apps.users.models import Address
 
 from .models import Order, OrderItem
@@ -92,6 +95,7 @@ class NothingToPay(CheckoutError):
 class CheckoutQuote:
     lines: list[CartLine]
     delivery_method: DeliveryMethod
+    discount_code: DiscountCode | None
     subtotal: Decimal
     discount_total: Decimal
     delivery_cost: Decimal
@@ -101,15 +105,15 @@ class CheckoutQuote:
         return self.subtotal - self.discount_total + self.delivery_cost
 
 
-def quote(user, delivery_method_id):
-    """Totals of the customer's current cart with the chosen delivery method. Changes nothing."""
-    priced = _quote(user, delivery_method_id)
+def quote(user, delivery_method_id, discount_code=""):
+    """Totals of the customer's current cart with the chosen delivery method and discount code. Changes nothing."""
+    priced = _quote(user, delivery_method_id, discount_code)
     _check_stock(priced.lines)
     return priced
 
 
 @transaction.atomic
-def create_order(user, address_id, delivery_method_id):
+def create_order(user, address_id, delivery_method_id, discount_code=""):
     """
     Creates a New / Unpaid order from the customer's cart and returns (order, created).
 
@@ -119,7 +123,8 @@ def create_order(user, address_id, delivery_method_id):
     """
     if not Cart.objects.select_for_update().filter(user=user).exists():
         raise EmptyCart()
-    priced = _quote(user, delivery_method_id)
+    discounts.lock_codes(user, discount_code)
+    priced = _quote(user, delivery_method_id, discount_code)
     address = Address.objects.filter(pk=address_id, user=user).first()
     if address is None:
         raise AddressNotFound()
@@ -127,6 +132,7 @@ def create_order(user, address_id, delivery_method_id):
     values = _order_values(user, address, priced)
     existing = _matching_order(user, values, priced.lines)
     if existing is not None:
+        discounts.claim(existing)
         # Before the stock check: this order may itself hold the reserved units.
         return existing, False
 
@@ -144,10 +150,11 @@ def create_order(user, address_id, delivery_method_id):
         )
         for line in priced.lines
     )
+    discounts.claim(order)
     return order, True
 
 
-def _quote(user, delivery_method_id):
+def _quote(user, delivery_method_id, discount_text):
     cart = get_cart(user)
     if not cart.lines:
         raise EmptyCart()
@@ -158,10 +165,12 @@ def _quote(user, delivery_method_id):
     if method is None:
         raise DeliveryMethodNotFound()
 
-    discount_total = Decimal("0.00")  # discount codes are added in B5
+    code = discounts.check(discount_text, user) if discount_text else None
+    discount_total = code.amount_for(cart.subtotal) if code else Decimal("0.00")
     priced = CheckoutQuote(
         lines=cart.lines,
         delivery_method=method,
+        discount_code=code,
         subtotal=cart.subtotal,
         discount_total=discount_total,
         delivery_cost=method.cost_for(cart.subtotal - discount_total),
@@ -183,6 +192,8 @@ def _order_values(user, address, priced):
         "customer_email": user.email,
         "delivery_method": priced.delivery_method,
         "delivery_method_name": priced.delivery_method.name,
+        "discount_code": priced.discount_code,
+        "discount_code_text": priced.discount_code.code if priced.discount_code else "",
         "subtotal": priced.subtotal,
         "discount_total": priced.discount_total,
         "delivery_cost": priced.delivery_cost,

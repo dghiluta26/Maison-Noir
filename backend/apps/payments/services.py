@@ -28,6 +28,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.discounts import services as discounts
 from apps.inventory import services as inventory
 from apps.inventory.models import StockReservation
 from apps.orders import lifecycle
@@ -76,7 +77,8 @@ def start_payment(user, order_number):
     A repeated call returns the same intent, so an order has one payable intent at a time.
 
     Raises Order.DoesNotExist (also for another customer's order), OrderNotPayable,
-    PaymentProcessing, PaymentUnavailable, PaymentsNotConfigured or inventory.InsufficientStock.
+    PaymentProcessing, PaymentUnavailable, PaymentsNotConfigured, inventory.InsufficientStock
+    or discounts.DiscountError.
     """
     client = get_client()
     order = Order.objects.get(user=user, number=order_number)
@@ -113,10 +115,11 @@ def _still_payable():
 
 @transaction.atomic
 def _reserve_and_prepare(order):
-    """Reserves the stock and returns the order's pending payment: the open one, or a new one."""
+    """Reserves the stock, keeps the discount use and returns the order's pending payment: the open one, or a new one."""
     order = _lock_order(order)
     _check_payable(order)
     inventory.reserve_for_order(order)
+    discounts.hold_for_payment(order)
 
     payment = order.payments.select_for_update().filter(_still_payable()).first()
     if payment is None:
@@ -272,7 +275,7 @@ class OverdueResult:
 def close_overdue_payments():
     """
     Closes the payments of unpaid orders whose reservation time has passed and releases
-    their stock. The orders stay New, so their customers can pay later if stock is left.
+    their stock and discount uses. The orders stay New, so their customers can pay later if stock is left.
     Run regularly by the close_overdue_payments command.
     """
     client = get_client()
@@ -290,4 +293,5 @@ def close_overdue_payments():
         except PaymentUnavailable:
             # Stripe gave no answer: the stock stays reserved until the next run.
             result.failed += 1
+    discounts.release_expired()
     return result
