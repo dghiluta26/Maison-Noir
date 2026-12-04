@@ -74,7 +74,9 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean 
           </div>
           {Number(order.discount_total) > 0 && (
             <div className="flex justify-between gap-4">
-              <dt className="text-espresso-soft">Discount</dt>
+              <dt className="min-w-0 break-words text-espresso-soft">
+                {order.discount_code ? `Discount (${order.discount_code})` : 'Discount'}
+              </dt>
               <dd>−{formatPrice(order.discount_total)}</dd>
             </div>
           )}

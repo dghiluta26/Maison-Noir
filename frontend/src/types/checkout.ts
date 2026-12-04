@@ -19,6 +19,8 @@ export interface DeliveryMethod {
 
 export interface OrderTotals {
   subtotal: string
+  /** "" without a discount code. */
+  discount_code: string
   discount_total: string
   delivery_cost: string
   total: string
@@ -35,6 +37,8 @@ export interface CheckoutQuote extends OrderTotals {
 export interface OrderPayload {
   address_id: number
   delivery_method_id: number
+  /** "" without a discount code. */
+  discount_code: string
 }
 
 /** Copies taken when the order was created. */

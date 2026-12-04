@@ -7,12 +7,15 @@ export class ApiError extends Error {
   readonly status: number
   /** Per-field validation messages (only for 400 responses). */
   readonly fieldErrors: FieldErrors
+  /** Reason given by the API, e.g. "nothing_to_pay", or null. */
+  readonly code: string | null
 
-  constructor(message: string, status: number, fieldErrors: FieldErrors = {}) {
+  constructor(message: string, status: number, fieldErrors: FieldErrors = {}, code: string | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fieldErrors = fieldErrors
+    this.code = code
   }
 }
 

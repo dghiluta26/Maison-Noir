@@ -5,8 +5,8 @@
  *   POST /api/orders/quote/       totals of the customer's cart
  *   POST /api/orders/             create a New / Unpaid order
  *
- * Only ids are sent; the server calculates every amount. Failures are raised as
- * ApiError: 400 = invalid address or delivery method, 409 = the cart is empty or
+ * Only ids and the text of a discount code are sent; the server calculates every amount. Failures are raised as
+ * ApiError: 400 = invalid address, delivery method or discount code, 409 = the cart is empty or
  * a product is no longer available in the chosen quantity.
  */
 import type { CheckoutQuote, DeliveryMethod, Order, OrderPayload } from '../types/checkout'
@@ -17,10 +17,10 @@ export function getDeliveryMethods(): Promise<DeliveryMethod[]> {
   return apiRequest<DeliveryMethod[]>('/delivery-methods/')
 }
 
-export function quoteCheckout(deliveryMethodId: number): Promise<CheckoutQuote> {
+export function quoteCheckout(deliveryMethodId: number, discountCode: string): Promise<CheckoutQuote> {
   return authRequest<CheckoutQuote>('/orders/quote/', {
     method: 'POST',
-    body: { delivery_method_id: deliveryMethodId },
+    body: { delivery_method_id: deliveryMethodId, discount_code: discountCode },
   })
 }
 

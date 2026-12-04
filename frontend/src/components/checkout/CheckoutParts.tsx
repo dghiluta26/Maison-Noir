@@ -25,11 +25,18 @@ export function SummaryLine({ label, total }: { label: string; total: string }) 
   )
 }
 
+/** "Discount (NOIR10)" */
+function discountLabel(totals: OrderTotals): string {
+  return totals.discount_code ? `Discount (${totals.discount_code})` : 'Discount'
+}
+
 export function TotalsList({ totals, deliveryName }: { totals: OrderTotals; deliveryName: string }) {
   return (
     <dl className="mt-6 space-y-3 text-sm">
       <TotalRow label="Subtotal" value={formatPrice(totals.subtotal)} />
-      {Number(totals.discount_total) > 0 && <TotalRow label="Discount" value={`−${formatPrice(totals.discount_total)}`} />}
+      {Number(totals.discount_total) > 0 && (
+        <TotalRow label={discountLabel(totals)} value={`−${formatPrice(totals.discount_total)}`} />
+      )}
       <TotalRow label={deliveryName} value={Number(totals.delivery_cost) === 0 ? 'Free' : formatPrice(totals.delivery_cost)} />
       <div className="flex justify-between gap-4 border-t border-line pt-4 text-base font-semibold">
         <dt>Total</dt>
@@ -42,7 +49,7 @@ export function TotalsList({ totals, deliveryName }: { totals: OrderTotals; deli
 function TotalRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-espresso-soft">{label}</dt>
+      <dt className="min-w-0 break-words text-espresso-soft">{label}</dt>
       <dd className="shrink-0">{value}</dd>
     </div>
   )
