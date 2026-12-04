@@ -47,6 +47,10 @@ export function Header() {
           <NavLink to="/products" className={navLinkClass}>
             Shop
           </NavLink>
+          {/* On smaller screens, the collections are linked from the shop and the footer. */}
+          <NavLink to="/collections" className={(state) => `${navLinkClass(state)} hidden lg:inline-block`}>
+            Collections
+          </NavLink>
           <AccountNav />
           <FavouritesLink />
           <BagLink />

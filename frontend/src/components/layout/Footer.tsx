@@ -42,6 +42,11 @@ export function Footer() {
                 All products
               </Link>
             </li>
+            <li>
+              <Link to="/collections" className="hover:text-champagne">
+                Collections
+              </Link>
+            </li>
             {categories.status === 'success' &&
               categories.data.map(({ slug, name }) => (
                 <li key={slug}>

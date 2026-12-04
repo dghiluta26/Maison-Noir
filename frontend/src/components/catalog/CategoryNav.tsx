@@ -34,7 +34,7 @@ export function CategoryNav({ categories, current, categoryLink }: CategoryNavPr
           </li>
         ))}
         {/* Another page, not a filter of this one. */}
-        <li className="sm:border-l sm:border-taupe sm:pl-7">
+        <li className="xl:border-l xl:border-taupe xl:pl-7">
           <Link
             to="/collections"
             className="inline-block border-b border-transparent py-1.5 text-xs font-semibold tracking-[0.14em] text-espresso-soft uppercase transition-colors hover:text-burgundy"
