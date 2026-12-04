@@ -53,6 +53,7 @@ export const router = createBrowserRouter([
           { path: 'account/orders', Component: OrdersPage },
           { path: 'account/orders/:number', Component: OrderDetailPage },
           { path: 'account/refunds', Component: RefundsPage },
+          { path: 'account/favourites', element: <Navigate to="/account?tab=favourites" replace /> },
           { path: 'account/addresses', element: <Navigate to="/account?tab=addresses" replace /> },
         ],
       },

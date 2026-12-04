@@ -1,11 +1,11 @@
 import type { ProductSummary } from '../../types/catalog'
 import { ProductCard } from './ProductCard'
 
-const gridClass = 'grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4'
+export const productGridClass = 'grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4'
 
 export function ProductGrid({ products }: { products: ProductSummary[] }) {
   return (
-    <ul className={gridClass}>
+    <ul className={productGridClass}>
       {products.map((product) => (
         <li key={product.id}>
           <ProductCard product={product} />
@@ -19,7 +19,7 @@ export function ProductGrid({ products }: { products: ProductSummary[] }) {
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <div role="status" aria-label="Loading products">
-      <ul className={gridClass} aria-hidden="true">
+      <ul className={productGridClass} aria-hidden="true">
         {Array.from({ length: count }, (_, i) => (
           <li key={i} className="animate-pulse">
             <div className="aspect-[4/5] bg-ivory-deep" />

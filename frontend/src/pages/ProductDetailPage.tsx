@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { AddToBag } from '../components/cart/AddToBag'
+import { FavouriteButton } from '../components/catalog/FavouriteButton'
 import { ProductImageFrame } from '../components/catalog/ProductImageFrame'
 import { StatusMessage } from '../components/ui/StatusMessage'
 import { useAsync } from '../hooks/useAsync'
@@ -131,7 +132,12 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
               </>
             )}
           </p>
-          <h1 className="mt-3 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <h1 className="min-w-0 text-4xl leading-tight break-words sm:text-5xl">{product.name}</h1>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <FavouriteButton product={product} />
+            </div>
+          </div>
           {product.tagline && (
             <p className="mt-3 font-serif text-xl text-espresso-soft italic">{product.tagline}</p>
           )}
