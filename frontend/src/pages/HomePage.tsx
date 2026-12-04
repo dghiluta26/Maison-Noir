@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
 import heroImage from '../assets/home-parisian-living-room.jpg'
-import { ProductCard } from '../components/catalog/ProductCard'
+import { LimitedEditions } from '../components/catalog/LimitedEditions'
 import { ProductGrid, ProductGridSkeleton } from '../components/catalog/ProductGrid'
 import { useAsync } from '../hooks/useAsync'
 import { getAllProducts } from '../services/catalogService'
@@ -96,30 +96,7 @@ export function HomePage() {
         {/* On error the section is simply empty; the Shop page shows the full error state. */}
       </section>
 
-      {/* Limited Editions */}
-      {limitedEditions.length > 0 && (
-        <section className="bg-sand py-16 sm:py-24">
-          <div className="page-container grid items-center gap-12 lg:grid-cols-[1fr_2fr]">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-burgundy uppercase">
-                Strictly limited
-              </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl">Limited Editions</h2>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-espresso-soft">
-                Only two MAISON NOIR collections are offered as gift sets, each produced in very
-                small numbers.
-              </p>
-            </div>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6">
-              {limitedEditions.map((product) => (
-                <li key={product.id}>
-                  <ProductCard product={product} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      <LimitedEditions products={limitedEditions} />
     </>
   )
 }

@@ -70,7 +70,7 @@ The administration panel is custom built in React (`/admin`) and connected to se
 The store includes:
 
 - product catalogue with category pages, filters and sorting
-- collection pages with story and ritual
+- a page with all the collections, and collection pages with story and ritual
 - product detail pages
 - text search
 - shopping cart

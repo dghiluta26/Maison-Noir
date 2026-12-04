@@ -36,16 +36,21 @@ export function Footer() {
 
         <nav aria-label="Shop">
           <p className="text-xs font-semibold tracking-[0.18em] text-champagne uppercase">Shop</p>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-4 space-y-2 text-sm text-taupe">
             <li>
-              <Link to="/products" className="hover:text-champagne">
+              <Link to="/products" className="transition-colors hover:text-ivory">
                 All products
+              </Link>
+            </li>
+            <li>
+              <Link to="/collections" className="transition-colors hover:text-ivory">
+                Collections
               </Link>
             </li>
             {categories.status === 'success' &&
               categories.data.map(({ slug, name }) => (
                 <li key={slug}>
-                  <Link to={`/products?category=${encodeURIComponent(slug)}`} className="hover:text-champagne">
+                  <Link to={`/products?category=${encodeURIComponent(slug)}`} className="transition-colors hover:text-ivory">
                     {name}
                   </Link>
                 </li>
@@ -55,10 +60,10 @@ export function Footer() {
 
         <nav aria-label="Account">
           <p className="text-xs font-semibold tracking-[0.18em] text-champagne uppercase">Account</p>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-4 space-y-2 text-sm text-taupe">
             {accountLinks.map(({ to, label }) => (
               <li key={to}>
-                <Link to={to} className="hover:text-champagne">
+                <Link to={to} className="transition-colors hover:text-ivory">
                   {label}
                 </Link>
               </li>
