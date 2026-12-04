@@ -47,7 +47,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const data = await readJson(response)
 
   if (!response.ok) {
-    throw new ApiError(errorMessage(response.status, data), response.status, fieldErrors(response.status, data))
+    throw new ApiError(
+      errorMessage(response.status, data),
+      response.status,
+      fieldErrors(response.status, data),
+      isRecord(data) && typeof data.code === 'string' ? data.code : null,
+    )
   }
 
   return data as T

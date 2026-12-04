@@ -5,7 +5,7 @@ import { PaymentForm } from './PaymentForm'
 interface PaymentStepProps {
   order: Order
   onSubmitted: () => void
-  /** Goes back to address and delivery; left out when paying an existing order. */
+  /** Goes back to address, delivery and discount; left out when paying an existing order. */
   onChange?: () => void
 }
 
@@ -38,7 +38,7 @@ export function PaymentStep({ order, onSubmitted, onChange }: PaymentStepProps) 
             className="eyebrow mt-6 inline-block border-b border-espresso pb-1 hover:text-burgundy"
             onClick={onChange}
           >
-            Change address or delivery
+            Change address, delivery or discount
           </button>
         )}
       </aside>
