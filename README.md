@@ -77,6 +77,7 @@ The store includes:
 - user registration and authentication
 - saved delivery address
 - checkout with multiple delivery methods
+- discount codes at checkout
 - Stripe sandbox payment flow
 - webhook-based payment confirmation
 - stock management
@@ -387,7 +388,7 @@ Status values:
 | B2 | Recommendations: "Similar products" or "Frequently bought together", computed from data (category, attributes or orders) | 4 | Alexia | Done: similar products on every product page, computed from collection, category, price and stock |
 | B3 | Reviews and ratings: only buyers can review; average rating in the catalogue; administrators can hide a review | 4 | Denis (API), Alexia (interface) | Done: buyers review products on the product page, average rating in the catalogue, administrators hide reviews or show them again |
 | B4 | Sales dashboard: daily sales chart, top 5 products and average order value for a selected time interval | 3 | Denis (API), Alexia (dashboard) | Done: dashboard with daily sales, top 5 products and average order value for the last 7, 30 or 90 days or any dates, calculated by the server |
-| B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Denis (backend), Alexia (checkout and admin pages) | In progress: backend done (codes, checks, uses, admin API); missing the code field at checkout and the admin page |
+| B5 | Discount codes: percentage or fixed amount, with expiry date and maximum number of uses, validated on the server | 3 | Denis (backend), Alexia (checkout and admin pages) | Done: percentage and fixed codes applied at checkout, with expiry and maximum uses checked by the server, managed in the administration panel |
 | B6 | Transactional email: order confirmation email sent through Mailtrap | 5 | Denis | Done: confirmation, shipped, delivered and refund emails in the Mailtrap inbox, sent once with retries; paid orders ship automatically after 5 minutes |
 | B7 | Wishlist: favourites list for authenticated users, with the option to move items to the cart | 2 | Alexia | Done: favourites saved in the account, hearts on product cards and pages, moved to the bag within the stock limits |
 
