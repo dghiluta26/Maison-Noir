@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/", include("apps.payments.urls")),
     path("api/", include("apps.reviews.urls")),
     path("api/", include("apps.wishlist.urls")),
+    path("api/", include("apps.recommendations.urls")),
     # Admin-only API (role "admin"); customers get 403.
     path("api/admin/", include("apps.catalog.admin_urls")),
     path("api/admin/", include("apps.orders.admin_urls")),

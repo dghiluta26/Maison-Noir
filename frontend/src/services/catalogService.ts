@@ -9,6 +9,7 @@
  *                                  ?search= &category= &collection= &min_price= &max_price=
  *                                  &availability= &ordering= &page= &page_size=
  *   GET /api/products/{slug}/   -> ProductDetail (404 if unknown or inactive)
+ *   GET /api/products/{slug}/recommendations/ -> ProductSummary[] (similar products)
  * Failures are raised as ApiError (see ./errors).
  */
 import type {
@@ -69,6 +70,11 @@ export async function getPriceBounds(): Promise<{ min: number; max: number } | n
 
 export async function getProduct(slug: string): Promise<ProductDetail> {
   return apiGet<ProductDetail>(`/products/${encodeURIComponent(slug)}/`)
+}
+
+/** Similar products that can be bought now; the server chooses them. */
+export async function getRecommendations(slug: string): Promise<ProductSummary[]> {
+  return apiGet<ProductSummary[]>(`/products/${encodeURIComponent(slug)}/recommendations/`)
 }
 
 /** "?a=1&b=x" from the non-empty values, or "" when there are none. */
