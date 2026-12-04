@@ -7,6 +7,8 @@ import { Layout } from './components/layout/Layout'
 import { AccountPage } from './pages/AccountPage'
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminDiscountPage, AdminNewDiscountPage } from './pages/admin/AdminDiscountPage'
+import { AdminDiscountsPage } from './pages/admin/AdminDiscountsPage'
 import { AdminGroupPage, AdminNewGroupPage } from './pages/admin/AdminGroupPage'
 import { AdminGroupsPage } from './pages/admin/AdminGroupsPage'
 import { AdminOrderPage } from './pages/admin/AdminOrderPage'
@@ -80,6 +82,9 @@ export const router = createBrowserRouter([
               { path: 'products', Component: AdminProductsPage },
               { path: 'products/new', Component: AdminNewProductPage },
               { path: 'products/:slug', Component: AdminProductPage },
+              { path: 'discounts', Component: AdminDiscountsPage },
+              { path: 'discounts/new', Component: AdminNewDiscountPage },
+              { path: 'discounts/:id', Component: AdminDiscountPage },
               { path: 'reviews', Component: AdminReviewsPage },
               { path: 'categories', element: <AdminGroupsPage key="categories" kind={CATEGORIES} /> },
               { path: 'categories/new', element: <AdminNewGroupPage key="categories" kind={CATEGORIES} /> },
