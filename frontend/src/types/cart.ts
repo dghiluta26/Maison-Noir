@@ -3,7 +3,7 @@
  * Every price and total is calculated by the server; the browser only keeps
  * product ids and quantities.
  */
-import type { ProductSummary } from './catalog'
+import type { ProductRating, ProductSummary } from './catalog'
 
 /** ok · quantity above the available stock · product no longer sold. */
 export type CartLineStatus = 'ok' | 'insufficient_stock' | 'unavailable'
@@ -11,7 +11,7 @@ export type CartLineStatus = 'ok' | 'insufficient_stock' | 'unavailable'
 export interface CartLine {
   /** Saved cart line id (for update/remove); null in a guest quote. */
   id: number | null
-  product: ProductSummary
+  product: Omit<ProductSummary, keyof ProductRating>
   quantity: number
   /** Decimal strings in RON, e.g. "590.00". */
   unit_price: string
