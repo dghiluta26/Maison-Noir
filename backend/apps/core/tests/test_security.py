@@ -55,6 +55,7 @@ PUBLIC = {
     "api/collections/{slug}/",
     "api/products/",
     "api/products/{slug}/",
+    "api/products/{slug}/recommendations/",
     "api/delivery-methods/",
     "api/cart/quote/",
     "api/auth/register/",
